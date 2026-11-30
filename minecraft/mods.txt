@@ -8,7 +8,7 @@ https://cdn.modrinth.com/data/D1WjV2AJ/versions/ONiaSvcd/TabStats-1.3.0.jar
 https://cdn.modrinth.com/data/EEPqpfzu/versions/YweU5lGO/AutoTip-1.0.0%2B1.8.9-forge.jar
 https://cdn.modrinth.com/data/HK3p7LMj/versions/hf9HKJuH/PolyNametag-1.8.9-forge-1.0.10.jar
 https://cdn.modrinth.com/data/i9xRThb3/versions/95qrJcnP/PolySprint-1.8.9-forge-1.0.2.jar
-https://cdn.modrinth.com/data/kYuIpRLv/versions/1.2.0-forge-1.8/waveycapes-forge-mc1.8.9-1.2.0.jar
+https://cdn.modrinth.com/data/Kp2uclYl/versions/vCIPqEwA/InventoryHUD-1.8.9-3.2.1.jar
 https://cdn.modrinth.com/data/m3kNp1iP/versions/n5yBVXbc/PolyTime-1.8.9-forge-1.0.2.jar
 https://cdn.modrinth.com/data/Mptc0jo6/versions/tr8Mtf06/PolyHitbox-1.8.9-forge-1.0.3.jar
 https://cdn.modrinth.com/data/nF6YaBfO/versions/xcRqlbrZ/Hytils%20Reborn-1.8.9-forge-1.7.5.jar
@@ -21,4 +21,3 @@ https://cdn.modrinth.com/data/SevsTfWN/versions/i2vyXyRv/GlintColorizer-1.8.9-fo
 https://cdn.modrinth.com/data/sFNcMCZm/versions/9icB9nLa/%5B1.8.9%5D%20Lunar%20Block%20Overlay-2.1.jar
 https://cdn.modrinth.com/data/xT45UG5o/versions/w6XrPOU5/PolyBlur-1.8.9-forge-1.0.2.jar
 https://cdn.modrinth.com/data/YknNc5nN/versions/iNjGeSxM/PolyPatcher-1.8.9-forge-1.10.4.jar
-https://cdn.modrinth.com/data/zV5r3pPn/versions/1.2.0-forge-1.8.9/3dSkinLayers-forge-mc1.8.9-1.2.0.jar

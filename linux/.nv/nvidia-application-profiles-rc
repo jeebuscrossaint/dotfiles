@@ -1,0 +1,16 @@
+{
+    "rules": [
+        {
+            "pattern": { "feature": "procname", "matches": "java" },
+            "profile": "NoThreadedGL"
+        }
+    ],
+    "profiles": [
+        {
+            "name": "NoThreadedGL",
+            "settings": [
+                { "key": "GLThreadedOptimizations", "value": false }
+            ]
+        }
+    ]
+}
