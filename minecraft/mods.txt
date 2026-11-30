@@ -19,4 +19,4 @@ https://cdn.modrinth.com/data/sFNcMCZm/versions/9icB9nLa/%5B1.8.9%5D%20Lunar%20B
 https://cdn.modrinth.com/data/xT45UG5o/versions/w6XrPOU5/PolyBlur-1.8.9-forge-1.0.2.jar
 https://cdn.modrinth.com/data/YknNc5nN/versions/iNjGeSxM/PolyPatcher-1.8.9-forge-1.10.4.jar
 https://github.com/jeebuscrossaint/potionhud/releases/download/v1.0.0/PotionHUD-1.8.9-forge-1.0.0.jar
-https://github.com/jeebuscrossaint/questhud/releases/download/v1.0.0/QuestHUD-1.8.9-forge-1.0.0.jar
+https://github.com/jeebuscrossaint/questhud/releases/download/v1.1.0/QuestHUD-1.8.9-forge-1.1.0.jar
