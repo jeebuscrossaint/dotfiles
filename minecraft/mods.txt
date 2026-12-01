@@ -15,3 +15,4 @@ https://cdn.modrinth.com/data/sAFPANmp/versions/cq1UuFm5/BehindYouV3-1.8.9-forge
 https://cdn.modrinth.com/data/YknNc5nN/versions/iNjGeSxM/PolyPatcher-1.8.9-forge-1.10.4.jar
 https://github.com/jeebuscrossaint/potionhud/releases/download/v1.0.1/PotionHUD-1.8.9-forge-1.0.1.jar
 https://cdn.modrinth.com/data/pWXJaKrX/versions/hvJoY3aU/VanillaHUD-1.8.9-forge-2.2.12.jar
+https://cdn.modrinth.com/data/xT45UG5o/versions/w6XrPOU5/PolyBlur-1.8.9-forge-1.0.2.jar
