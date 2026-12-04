@@ -34,8 +34,8 @@
     padding = 10
     horizontal_padding = 14
 
-    frame_width = 1
-    # Matches the 10-12px window corners.
+    # Borderless, like fuzzel.
+    frame_width = 0
     corner_radius = 12
 
     ### Display ###
