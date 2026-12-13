@@ -165,6 +165,35 @@ kbd)
 	;;
 
 nightlight | night)
+	if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+		# hyprsunset runs the schedule (hyprsunset.conf) and is queryable, so the
+		# temperature it reports is the state. Off is the day temperature, not
+		# `identity`, which leaves the reported temperature unchanged.
+		case ${2:-} in
+		start) exit 0 ;;
+		warmer | cooler)
+			if [ "$2" = warmer ]; then t=$((NIGHT_TEMP - NIGHT_STEP)); else t=$((NIGHT_TEMP + NIGHT_STEP)); fi
+			[ "$t" -lt "$NIGHT_MIN" ] && t=$NIGHT_MIN
+			[ "$t" -gt "$NIGHT_MAX" ] && t=$NIGHT_MAX
+			mkdir -p "${NIGHT_FILE%/*}"
+			echo "$t" >"$NIGHT_FILE"
+			hyprctl hyprsunset temperature "$t" >/dev/null 2>&1 || exit 1
+			show "Night light ${t}K" $(((NIGHT_MAX - t) * 100 / (NIGHT_MAX - NIGHT_MIN))) night-light-symbolic
+			;;
+		*)
+			cur=$(hyprctl hyprsunset temperature 2>/dev/null)
+			case $cur in '' | *[!0-9]*) show "hyprsunset is not running"; exit 1 ;; esac
+			if [ "$cur" -lt "$NIGHT_DAY_TEMP" ]; then
+				hyprctl hyprsunset temperature "$NIGHT_DAY_TEMP" >/dev/null 2>&1
+				show "Night light off" off night-light-symbolic
+			else
+				hyprctl hyprsunset temperature "$NIGHT_TEMP" >/dev/null 2>&1
+				show "Night light ${NIGHT_TEMP}K" on night-light-symbolic
+			fi
+			;;
+		esac
+		exit 0
+	fi
 	# A sunset a minute ago with sunrise a minute before that is "night for the
 	# next 24h": wlsunset's forced-on mode.
 	forced() {
@@ -199,10 +228,18 @@ nightlight | night)
 	;;
 
 touchpad)
-	# mango can't report the touchpad state, so a flag file tracks it.
-	[ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] || exit 0
-	mmsg dispatch toggle_trackpad_enable >/dev/null 2>&1 || exit 1
-	if [ -f "$RUN/touchpad-off" ]; then
+	# Neither compositor reports the touchpad state, so a flag file tracks it.
+	if [ -f "$RUN/touchpad-off" ]; then en=true; else en=false; fi
+	if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+		hyprctl devices -j | jq -r '.mice[].name | select(test("touchpad"))' | while read -r n; do
+			hyprctl eval "hl.device({ name = \"$n\", enabled = $en })" >/dev/null
+		done
+	elif [ -n "${MANGO_INSTANCE_SIGNATURE:-}" ]; then
+		mmsg dispatch toggle_trackpad_enable >/dev/null 2>&1 || exit 1
+	else
+		exit 0
+	fi
+	if [ "$en" = true ]; then
 		rm -f "$RUN/touchpad-off"
 		show 'Touchpad on' on input-touchpad-symbolic
 	else

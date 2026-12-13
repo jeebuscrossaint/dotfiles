@@ -1,6 +1,6 @@
 # dotfiles
 
-mango · conky · kitty · fish · micro · fuzzel · dunst · hyprlock · hypridle · wlsunset · [coat](https://github.com/jeebuscrossaint/coat)
+Hyprland · conky · ghostty · fish · micro · vicinae · lucent · strata · hyprlock · hypridle · hyprsunset · [coat](https://github.com/jeebuscrossaint/coat)
 
 arch linux
 

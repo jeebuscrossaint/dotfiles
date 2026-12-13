@@ -181,12 +181,16 @@ set -g dep_table \
     "installer|cmd:wget|wget|wget||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-wlr /usr/libexec/xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr||" \
     "compositor|cmd:mango|mangowm|mangowm||" \
+    "compositor|cmd:Hyprland|hyprland|hyprland||" \
+    "compositor|path:/usr/lib/xdg-desktop-portal-hyprland /usr/libexec/xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland||" \
+    "compositor|cmd:hyprsunset|hyprsunset (night light under Hyprland)|hyprsunset||" \
     "compositor|cmd:Xwayland|xorg-xwayland|xorg-xwayland||" \
     "compositor|path:/usr/lib/hyprpolkitagent/hyprpolkitagent|hyprpolkitagent|hyprpolkitagent||" \
     "compositor|path:/usr/lib/qt6/qml/org/hyprland/style|hyprland-qt-support (hypr* Qt app style)|hyprland-qt-support||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-gtk /usr/libexec/xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk||" \
     "desktop|cmd:lucent|lucent (notifications + OSD)||lucent|" \
     "desktop|cmd:vicinae|vicinae (launcher + clipboard)||vicinae|" \
+    "desktop|cmd:strata|strata (file manager)||strata-bin|" \
     "desktop|cmd:hypridle|hypridle|hypridle||" \
     "desktop|cmd:hyprlock|hyprlock|hyprlock||" \
     "desktop|cmd:conky|conky|conky||" \
@@ -240,6 +244,8 @@ set -g dep_table \
     "fonts|font:NeoSpleen|NeoSpleen||ttf-neospleen-nerd-font|" \
     "apps|cmd:btop|btop|btop||" \
     "apps|cmd:mpv|mpv|mpv||" \
+    "apps|path:/usr/share/mpv/scripts/uosc|mpv-uosc (mpv interface)|mpv-uosc||" \
+    "apps|cmd:webcamoid|webcamoid|webcamoid||" \
     "apps|cmd:zathura|zathura|zathura||" \
     "apps|cmd:chromium|chromium|chromium||" \
     "apps|cmd:prismlauncher|prismlauncher|prismlauncher|||minecraft" \
@@ -262,7 +268,6 @@ set -g dep_table \
     "cli|cmd:tree|tree|tree||" \
     "cli|cmd:unzip|unzip|unzip||" \
     "chat|cmd:slack|slack||slack-desktop|" \
-    "chat|cmd:yapfast|yapfast||yapfast-bin|" \
     "dev|cmd:claude|claude code||claude-code|" \
     "dev|cmd:claude-desktop|claude desktop||claude-desktop|" \
     "dev|cmd:code|vscode||visual-studio-code-bin|" \
@@ -840,10 +845,9 @@ function ensure_services
     enable_service --user pipewire-pulse.socket
     enable_service --user wireplumber.service
 
-    # The secret service yapfast keeps its Discord login in. oo7 ships only a
-    # systemd alias for it, no D-Bus activation file, so nothing starts it on
-    # demand: unenabled, yapfast fails with "could not access the OS credential
-    # store".
+    # The secret service apps keep their logins in. oo7 ships only a systemd
+    # alias for it, no D-Bus activation file, so nothing starts it on demand:
+    # unenabled, apps fail with "could not access the OS credential store".
     #
     # tty1 autologins, so no password ever reaches PAM and pam_oo7 has nothing
     # to unlock with. Instead the unit imports oo7.keyring-encryption-password:

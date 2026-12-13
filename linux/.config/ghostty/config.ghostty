@@ -12,7 +12,9 @@ window-decoration = none
 gtk-titlebar = false
 resize-overlay = never
 confirm-close-surface = false
-window-inherit-working-directory = true
+# New windows start in ~, not in whatever dir the focused terminal is in.
+window-inherit-working-directory = false
+working-directory = home
 window-inherit-font-size = true
 # Start fast: later windows are new windows of the running instance.
 gtk-single-instance = true

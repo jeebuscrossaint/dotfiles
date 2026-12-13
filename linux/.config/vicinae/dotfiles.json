@@ -23,30 +23,29 @@
 	"keybinding": "default",
 
 	"font": {
-		// "auto" is the bundled Inter.
-		"normal": { "family": "auto" }
+		"normal": { "family": "SF Pro Display" }
 	},
 
 	"theme": {
-		"light": { "name": "coat", "icon_theme": "auto" },
-		"dark": { "name": "coat", "icon_theme": "auto" }
+		"light": { "name": "coat", "icon_theme": "WhiteSur-light" },
+		"dark": { "name": "coat", "icon_theme": "WhiteSur-dark" }
 	},
 
 	"launcher_window": {
 		// Below 1 so mango's layer blur shows through.
-		"opacity": 0.85,
+		"opacity": 0.8,
 		"material": "blur",
-		"rounding": 18,
+		"rounding": 24,
 		"clock": { "interval": 60 },
 		"client_side_decorations": {
 			"enabled": true,
 			"border_width": 1,
 			"shadow_size": 12
 		},
-		// Off: mango blurs the whole layer surface, which stays full size in
-		// compact mode, so a blurred empty box showed under the search bar.
-		"compact_mode": { "enabled": false },
-		"size": { "width": 770, "height": 480 },
+		// Spotlight: just the search bar until you type. Hyprland blurs only the
+		// region Vicinae asks for, so the empty box mango showed is gone.
+		"compact_mode": { "enabled": true },
+		"size": { "width": 680, "height": 440 },
 		"screen": "auto",
 		"layer_shell": {
 			"enabled": true,
@@ -58,6 +57,47 @@
 
 	"global_shortcuts": { "inhibit_apps": [] },
 
-	"favorites": ["clipboard:history"],
-	"fallbacks": ["files:search"]
+	// Root search is apps only. Other providers are off; clipboard and core stay
+	// loaded (Super+V opens clipboard history by deeplink) with their entries hidden.
+	"providers": {
+		"ai": { "enabled": false },
+		"browser-extension": { "enabled": false },
+		"calculator": { "enabled": false },
+		"developer": { "enabled": false },
+		"dictation": { "enabled": false },
+		"files": { "enabled": false },
+		"font": { "enabled": false },
+		"manage-shortcuts": { "enabled": false },
+		"media": { "enabled": false },
+		"notes": { "enabled": false },
+		"power": { "enabled": false },
+		"raycast-compat": { "enabled": false },
+		"snippets": { "enabled": false },
+		"system": { "enabled": false },
+		"theme": { "enabled": false },
+		"wm": { "entrypoints": { "switch-workspaces": { "enabled": false }, "toggle-floating": { "enabled": false }, "toggle-fullscreen": { "enabled": false } } },
+		"clipboard": { "entrypoints": { "clear": { "enabled": false }, "clear-history": { "enabled": false }, "history": { "enabled": false } } },
+		"core": { "entrypoints": {
+			"forget-telemetry": { "enabled": false },
+			"inspect-local-storage": { "enabled": false },
+			"list-extensions": { "enabled": false },
+			"manage-fallback": { "enabled": false },
+			"oauth-token-store": { "enabled": false },
+			"open-config-file": { "enabled": false },
+			"open-default-config": { "enabled": false },
+			"refresh-apps": { "enabled": false },
+			"reload-scripts": { "enabled": false },
+			"report-bug": { "enabled": false },
+			"search-builtin-icons": { "enabled": false },
+			"search-emojis": { "enabled": false },
+			"search-tray": { "enabled": false },
+			"settings": { "enabled": false },
+			"show-logs": { "enabled": false },
+			"sponsor": { "enabled": false },
+			"store": { "enabled": false }
+		} }
+	},
+
+	"favorites": [],
+	"fallbacks": []
 }
