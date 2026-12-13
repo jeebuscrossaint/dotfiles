@@ -42,7 +42,7 @@ bind-key u pageup
 bind-key a toggle-show-read-feeds
 
 # --- colours ------------------------------------------------------------------
-# Named terminal colours only, so kitty's coat palette decides what they look
+# Named terminal colours only, so the terminal's coat palette decides what they look
 # like and a theme change needs nothing here.
 color background          default   default
 color listnormal          default   default

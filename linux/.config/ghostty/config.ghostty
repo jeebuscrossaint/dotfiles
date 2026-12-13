@@ -1,0 +1,47 @@
+config-file = ?coat-theme.ghostty
+# Colours, font and opacity come from coat-theme.ghostty above; Ghostty loads it
+# after this file, so it wins. Every key: `ghostty +show-config --default --docs`.
+
+# --- window ---
+window-padding-x = 16
+window-padding-y = 14
+window-padding-balance = true
+window-padding-color = background
+# mango draws the borders; a GTK titlebar on a tiling desktop is just a strip.
+window-decoration = none
+gtk-titlebar = false
+resize-overlay = never
+confirm-close-surface = false
+window-inherit-working-directory = true
+window-inherit-font-size = true
+# Start fast: later windows are new windows of the running instance.
+gtk-single-instance = true
+quit-after-last-window-closed = true
+unfocused-split-opacity = 0.85
+
+# --- text ---
+font-thicken = false
+adjust-cell-height = 10%
+minimum-contrast = 1.1
+bold-is-bright = false
+
+# --- cursor ---
+cursor-style = bar
+cursor-style-blink = true
+shell-integration = detect
+# fish sets the cursor itself; stop shell integration from forcing a bar at the prompt.
+shell-integration-features = no-cursor,sudo,title
+
+# --- shader ---
+# The cursor leaves a short smear in its own colour when it jumps.
+custom-shader = shaders/cursor_smear_fade.glsl
+custom-shader-animation = true
+
+# --- behaviour ---
+scrollback-limit = 10000000
+copy-on-select = clipboard
+clipboard-paste-protection = true
+mouse-hide-while-typing = true
+link-url = true
+app-notifications = no-clipboard-copy
+desktop-notifications = true

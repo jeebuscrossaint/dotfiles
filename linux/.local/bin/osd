@@ -1,179 +1,77 @@
 #!/bin/sh
-# osd — perform a volume/brightness/lock-key change and draw the on-screen
-# display as a notification that REPLACES the previous one.
+# osd — change volume/brightness/etc. and show it as a Lucent OSD.
 #
-# No OSD daemon by design. swayosd and wob were each retired for the same
-# reason: both read their styling once at startup, so a coat theme change meant
-# killing the process, which raced its supervisor and left the media keys
-# silently dead until the next login. The notification daemon draws everything
-# now and there is nothing to kill.
-#
-# Usage:
-#   osd volume up|down|mute
-#   osd mic mute
-#   osd brightness up|down          screen backlight
-#   osd kbd up|down|show            keyboard backlight
-#   osd capslock|numlock
-#   osd nightlight [start]          toggle; `start` is the login one, silent
-#   osd nightlight warmer|cooler    shift the night temperature, persisted
-#   osd touchpad                    toggle, through the compositor
-#   osd playpause|next|prev
-#
-# Nothing stacks: see OSD_ID below.
+#   osd volume up|down|mute        osd nightlight [start|warmer|cooler]
+#   osd mic mute                   osd touchpad
+#   osd brightness up|down         osd capslock|numlock
+#   osd kbd up|down|show           osd playpause|next|prev
 
 SINK=@DEFAULT_AUDIO_SINK@
 SOURCE=@DEFAULT_AUDIO_SOURCE@
+RUN=${XDG_RUNTIME_DIR:-/tmp}
 
-# The panel's backlight device is NOT stable across boots. Which card drives eDP
-# is set by the BIOS MUX (asus-nb-wmi/gpu_mux_mode: 1=Hybrid, 0=Discrete), and
-# only the driver that owns the panel registers a backlight -- so it is
-# intel_backlight in Hybrid and nvidia_0 in Discrete. nvidia_0 also registers in
-# Hybrid, present but dead, so intel_backlight has to come first. Hardcoding
-# either name leaves the keys dead for a whole MUX mode. In Hybrid the OLED panel
-# also needs i915.enable_dpcd_backlight=3 (install.fish), or intel_backlight
-# moves and the screen ignores it.
-
-VOL_STEP=1   # percent of the displayed 0-100 scale
-VOL_MAX=1.5  # wpctl level shown as 100%: the scale is stretched, not capped
-BL_STEP=1   # percent of max_brightness per keypress
-BL_MIN=1    # never step the backlight to 0 — that is a black screen
-
-# Holding a brightness key does NOT go through the compositor's key repeat. The keys come
-# from the ACPI "Video Bus" input device, which has no EV_REP and reports every
-# firmware event as an instant press+release -- so the compositor sees the key already
-# up and never arms its repeat timer, and a held key steps at the firmware's own
-# (slow) typematic rate instead of repeat_rate. Faster than mashing, it is not.
-#
-# So brightness accelerates instead: a press within BL_ACCEL_GAP centiseconds of
-# the previous one is part of a hold (or a mash), and each one in the run steps
-# one BL_STEP more than the last, up to BL_ACCEL_MAX steps. A lone tap is still
-# a single BL_STEP, so fine adjustment is untouched.
+VOL_STEP=1   # percent of the displayed scale
+VOL_MAX=1.5  # wpctl level shown as 100%: stretched, not capped
+BL_STEP=1    # percent of max_brightness
+BL_MIN=1     # never 0: that is a black screen
+# The brightness keys come from the ACPI Video Bus, which has no key repeat, so
+# a held key accelerates instead: presses within BL_ACCEL_GAP centiseconds step
+# one BL_STEP more each, up to BL_ACCEL_MAX.
 BL_ACCEL_GAP=40
 BL_ACCEL_MAX=8
-BL_RUN_FILE=${XDG_RUNTIME_DIR:-/tmp}/osd-brightness-run
-
-# The ASUS keyboard backlight. A 4-step LED (0..3), not a percentage device, so
-# it steps by 1 rather than by BL_STEP.
 KBD_LED=asus::kbd_backlight
 
-# Desktop event sounds go through ~/.local/bin/sfx, which is a no-op if the theme
-# is missing or ~/.config/sfx-mute exists. Volume gets one because you are already
-# thinking about audio; brightness deliberately does not, since a click on every
-# step of a held key is maddening.
-# Night light is wlsunset, which only exists while running: the gamma ramp goes
-# back to normal when it exits, so on/off is whether the process is alive.
-# `start` runs it on the NIGHT_ON..NIGHT_OFF schedule; a toggle forces it warm
-# now. The nudged temperature is kept in NIGHT_FILE; 3500K until first nudged.
 NIGHT_FILE=${XDG_STATE_HOME:-$HOME/.local/state}/nightlight-temp
-
-# mango cannot report whether the touchpad is enabled, so the state is tracked here.
-TP_FLAG=${XDG_RUNTIME_DIR:-/tmp}/touchpad-off
 NIGHT_TEMP=$(cat "$NIGHT_FILE" 2>/dev/null)
 case $NIGHT_TEMP in '' | *[!0-9]*) NIGHT_TEMP=3500 ;; esac
-NIGHT_STEP=250
-NIGHT_MIN=1500
-NIGHT_MAX=6000
-NIGHT_DAY_TEMP=6500
-NIGHT_ON=19:00
-NIGHT_OFF=07:00
-
-# Let a lock-key LED catch up with the keypress: the flip is already in flight
-# when this runs but lands in the kernel a few ms later, so reading immediately
-# reports the OLD value. Imperceptible next to the notification's own latency.
-LOCK_SETTLE=0.15
+NIGHT_STEP=250 NIGHT_MIN=1500 NIGHT_MAX=6000 NIGHT_DAY_TEMP=6500
+NIGHT_ON=19:00 NIGHT_OFF=07:00
 
 usage() {
-	echo "usage: osd {volume up|down|mute | mic mute | brightness up|down |" >&2
-	echo "           kbd up|down|show | capslock | numlock | nightlight | touchpad |" >&2
-	echo "           playpause | next | prev}" >&2
+	sed -n '3,6p' "$0" | sed 's/^# *//' >&2
 	exit 2
 }
 
-# Every popup REPLACES the last instead of stacking, via replaces_id.
-#
-# This used to be a fixed id (4242) on the reading that any nonzero value works.
-# It does not: the spec says replaces_id must be an id the SERVER handed out, and
-# a daemon that takes that literally treats 4242 as unknown and creates a new
-# popup every time. Some daemons are lenient about it and some are not, and the
-# strict ones stacked one banner per keypress.
-#
-# So the id is captured from the server with -p and remembered for the next call.
-# Spec-correct, and portable across daemons. A stale id --
-# after the popup has expired, or across a daemon restart -- is simply unknown
-# again and yields a fresh popup, which is the right outcome.
-OSD_ID_FILE="${XDG_RUNTIME_DIR:-/tmp}/osd-notification-id"
-
-# show <text> [value 0-100]
-#
-# A value turns the popup into a level meter: int:value is the hint the daemon
-# draws its progress bar from. Omit it for on/off.
-#
-# notify-send, not dunstify: dunst IS the daemon now and dunstify ships with it,
-# but notify-send is in libnotify, which is a dependency either way, and it keeps
-# this script working against any daemon rather than just this one.
+# show <text> [value 0-100 | on | off] [icon]
+# The shared synchronous tag makes each popup replace the last. Lucent's level
+# OSD drops the text, so the icon must be an icon-theme name.
 show() {
-	prev=$(cat "$OSD_ID_FILE" 2>/dev/null)
-	[ -n "$prev" ] || prev=0
-
-	if [ -n "${2:-}" ]; then
-		id=$(notify-send -p -a osd -r "$prev" -h "int:value:$2" "$1")
-	else
-		id=$(notify-send -p -a osd -r "$prev" "$1")
-	fi
-
-	[ -n "$id" ] && printf '%s\n' "$id" > "$OSD_ID_FILE"
-}
-
-# backlight_device -> the sysfs name of the panel's backlight, or empty.
-#
-# Order matters when more than one exists. A native "raw" device is the real
-# panel control; acpi_video0 is a "firmware" ACPI shim that is frequently
-# present and frequently does nothing, so it goes last. OSD_BACKLIGHT overrides
-# for testing without a reboot into the other MUX mode.
-backlight_device() {
-	if [ -n "${OSD_BACKLIGHT:-}" ]; then
-		echo "$OSD_BACKLIGHT"
-		return
-	fi
-	for _d in intel_backlight amdgpu_bl2 amdgpu_bl1 amdgpu_bl0 \
-		nvidia_wmi_ec_backlight nvidia_0 acpi_video0; do
-		if [ -r "/sys/class/backlight/$_d/brightness" ]; then
-			echo "$_d"
-			return
-		fi
-	done
-	# Unknown name: any raw device beats any firmware one.
-	for _want in raw firmware platform; do
-		for _p in /sys/class/backlight/*/; do
-			[ -r "$_p/brightness" ] || continue
-			read -r _type <"$_p/type" 2>/dev/null || continue
-			[ "$_type" = "$_want" ] || continue
-			basename "$_p"
-			return
-		done
-	done
-}
-
-# vol_state <target> -> VOL (integer percent), MUTED (0|1)
-# `wpctl get-volume` prints "Volume: 0.42", or "Volume: 0.42 [MUTED]" when muted.
-vol_state() {
-	_out=$(wpctl get-volume "$1" 2>/dev/null) || return 1
-	case $_out in
-	*MUTED*) MUTED=1 ;;
-	*) MUTED=0 ;;
+	case ${2:-} in
+	'') hint= ;;
+	on | off) hint=string:x-lucent-osd-state:$2 ;;
+	*) hint=int:value:$2 ;;
 	esac
-	_raw=${_out#*: }
-	_raw=${_raw%% *}
-	# awk, not shell arithmetic: wpctl reports a float and sh has no floats.
-	VOL=$(awk -v v="$_raw" -v m="${2:-1}" 'BEGIN { printf "%d", v / m * 100 + 0.5 }')
+	notify-send -a osd -h string:x-canonical-private-synchronous:osd \
+		${hint:+-h "$hint"} ${3:+-i "$3"} "$1"
+}
+
+sound() {
+	[ -f "$HOME/.config/sfx-mute" ] && return
+	pw-play --volume=0.4 "/usr/share/sounds/freedesktop/stereo/$1.oga" >/dev/null 2>&1 &
+}
+
+# Which card owns eDP depends on the BIOS MUX, so the backlight name changes:
+# intel_backlight in Hybrid, nvidia_0 in Discrete. nvidia_0 also exists, dead,
+# in Hybrid, so intel goes first.
+backlight_device() {
+	for d in intel_backlight amdgpu_bl2 amdgpu_bl1 amdgpu_bl0 \
+		nvidia_wmi_ec_backlight nvidia_0 acpi_video0; do
+		[ -r "/sys/class/backlight/$d/brightness" ] && echo "$d" && return
+	done
+}
+
+# vol_state <target> [scale] -> VOL (percent), MUTED (0|1)
+vol_state() {
+	out=$(wpctl get-volume "$1" 2>/dev/null) || return 1
+	case $out in *MUTED*) MUTED=1 ;; *) MUTED=0 ;; esac
+	raw=${out#*: }
+	VOL=$(awk -v v="${raw%% *}" -v m="${2:-1}" 'BEGIN { printf "%d", v / m * 100 + 0.5 }')
 }
 
 case "$1" in
-
-# -------------------------------------------------------------------- volume
 volume)
-	# Absolute sets from the rounded displayed level, not relative wpctl steps:
-	# 1% displayed is 1.5% real, and relative steps would drift off whole numbers.
+	# Absolute sets from the displayed level: relative wpctl steps on the
+	# stretched scale drift off whole numbers.
 	vol_state "$SINK" "$VOL_MAX" || exit 1
 	case "$2" in
 	up) new=$((VOL + VOL_STEP)) ;;
@@ -186,151 +84,89 @@ volume)
 		[ "$new" -lt 0 ] && new=0
 		wpctl set-volume "$SINK" "$(awk -v n="$new" -v m="$VOL_MAX" 'BEGIN { print n / 100 * m }')"
 	fi
-
-	# Read back: the sink can also be changed from elsewhere.
 	vol_state "$SINK" "$VOL_MAX" || exit 1
 
-	if [ "$MUTED" = 1 ] || [ "$VOL" -eq 0 ]; then
-		icon='󰝟'
-	elif [ "$VOL" -ge 66 ]; then
-		icon='󰕾'
-	elif [ "$VOL" -ge 33 ]; then
-		icon='󰖀'
-	else
-		icon='󰕿'
+	if [ "$MUTED" = 1 ] || [ "$VOL" -eq 0 ]; then icon=muted
+	elif [ "$VOL" -ge 66 ]; then icon=high
+	elif [ "$VOL" -ge 33 ]; then icon=medium
+	else icon=low
 	fi
-
-	# Muted still gets a bar, emptied: the popup then reads as "silenced" at a
-	# glance instead of just losing a widget.
 	if [ "$MUTED" = 1 ]; then
-		# The real volume, not 0: the meter then shows what you have silenced
-		# rather than snapping to empty and losing the information.
-		show "$icon  muted" "$VOL"
+		show "Volume muted" "$VOL" "audio-volume-$icon-symbolic"
 	else
-		sfx volume
-	show "$icon  $VOL%" "$VOL"
+		sound audio-volume-change
+		show "Volume $VOL%" "$VOL" "audio-volume-$icon-symbolic"
 	fi
 	;;
 
-# ----------------------------------------------------------------------- mic
 mic)
-	case "$2" in
-	mute) wpctl set-mute "$SOURCE" toggle ;;
-	*) usage ;;
-	esac
+	[ "$2" = mute ] || usage
+	wpctl set-mute "$SOURCE" toggle
 	vol_state "$SOURCE" || exit 1
 	if [ "$MUTED" = 1 ]; then
-		show '󰍭  mic muted'
+		show 'Mic muted' off microphone-sensitivity-muted-symbolic
 	else
-		show '󰍬  mic on'
+		show 'Mic on' on microphone-sensitivity-high-symbolic
 	fi
 	;;
 
-# ---------------------------------------------------------------- brightness
 brightness)
-	BACKLIGHT=$(backlight_device)
-	if [ -z "$BACKLIGHT" ]; then
-		# Nothing registered a backlight, or the brightnessctl udev rule never ran
-		# (it chgrps the sysfs node to `video`). Say so rather than exiting mute --
-		# a dead brightness key with no feedback is what made this hard to spot.
-		show "󰃞  No backlight device"
-		exit 1
-	fi
-
-	# Read through sysfs, write through brightnessctl: reading is two builtin
-	# reads with no fork, but writing needs brightnessctl's udev/seat privileges.
-	read -r cur <"/sys/class/backlight/$BACKLIGHT/brightness" || exit 1
-	read -r max <"/sys/class/backlight/$BACKLIGHT/max_brightness" || exit 1
+	bl=$(backlight_device)
+	[ -n "$bl" ] || { show "No backlight device"; exit 1; }
+	read -r cur <"/sys/class/backlight/$bl/brightness" || exit 1
+	read -r max <"/sys/class/backlight/$bl/max_brightness" || exit 1
 	[ "$max" -gt 0 ] || exit 1
 
-	# Stepping in raw units, not `brightnessctl set 5%-`: percentage steps round
-	# against each other, so up-then-down does not return to where it started.
+	# Raw units, not `brightnessctl set 5%-`: percentage steps round against
+	# each other, so up-then-down would not return to the start.
 	step=$((max * BL_STEP / 100))
 	[ "$step" -lt 1 ] && step=1
-
-	# Acceleration (see BL_ACCEL_GAP). /proc/uptime, not `date +%s%N`: a builtin
-	# read with no fork, and centiseconds is plenty. A direction change restarts
-	# the run, so overshooting and backing off is always a fine step.
 	read -r now _ </proc/uptime
 	now=${now%.*}${now#*.}
 	run=1
-	if read -r last_t last_dir last_run <"$BL_RUN_FILE" 2>/dev/null &&
+	if read -r last_t last_dir last_run 2>/dev/null <"$RUN/osd-brightness-run" &&
 		[ "$last_dir" = "$2" ] && [ $((now - last_t)) -le "$BL_ACCEL_GAP" ]; then
 		run=$((last_run + 1))
 		[ "$run" -gt "$BL_ACCEL_MAX" ] && run=$BL_ACCEL_MAX
 	fi
-	printf '%s %s %s\n' "$now" "$2" "$run" >"$BL_RUN_FILE"
+	echo "$now $2 $run" >"$RUN/osd-brightness-run"
 	step=$((step * run))
 	floor=$((max * BL_MIN / 100))
 	[ "$floor" -lt 1 ] && floor=1
 
 	case "$2" in
-	up)
-		new=$((cur + step))
-		[ "$new" -gt "$max" ] && new=$max
-		;;
-	down)
-		new=$((cur - step))
-		[ "$new" -lt "$floor" ] && new=$floor
-		;;
+	up) new=$((cur + step)) && [ "$new" -gt "$max" ] && new=$max ;;
+	down) new=$((cur - step)) && [ "$new" -lt "$floor" ] && new=$floor ;;
 	*) usage ;;
 	esac
-
-	brightnessctl -q -d "$BACKLIGHT" set "$new" || exit 1
+	brightnessctl -q -d "$bl" set "$new" || exit 1
 	pct=$((new * 100 / max))
-	if [ "$pct" -ge 50 ]; then icon='󰃠'; else icon='󰃞'; fi
-	show "$icon  $pct%" "$pct"
+	show "Brightness $pct%" "$pct" display-brightness-symbolic
 	;;
 
-# -------------------------------------------------------- keyboard backlight
 kbd)
-	# Four discrete steps, so the popup says "2/3" rather than a rounded
-	# percentage. The bar still gets a percentage; int:value draws nothing else.
 	led=/sys/class/leds/$KBD_LED
 	[ -r "$led/brightness" ] || exit 0
 	read -r cur <"$led/brightness" || exit 1
 	read -r max <"$led/max_brightness" || exit 1
 	[ "$max" -gt 0 ] || exit 1
-
 	case "$2" in
-	up)
-		new=$((cur + 1))
-		[ "$new" -gt "$max" ] && new=$max
-		;;
-	down)
-		new=$((cur - 1))
-		[ "$new" -lt 0 ] && new=0
-		;;
-	# Report without touching. Use this if the firmware steps the LED itself.
+	up) new=$((cur + 1)) && [ "$new" -gt "$max" ] && new=$max ;;
+	down) new=$((cur - 1)) && [ "$new" -lt 0 ] && new=0 ;;
 	show) new=$cur ;;
 	*) usage ;;
 	esac
-
-	# -c leds is required: brightnessctl defaults to the backlight class and
-	# would not find this device at all without it.
-	note=""
-	if [ "$new" != "$cur" ]; then
-		if brightnessctl -q -c leds -d "$KBD_LED" set "$new" 2>/dev/null; then
-			:
-		else
-			# A group-membership problem, not a missing rule: brightnessctl's udev
-			# rule chgrps LED brightness to `input`. Silent otherwise -- the popup
-			# would show an unchanged level and look like the key did nothing.
-			# misc/99-kbd-backlight.rules is the narrower fix.
-			new=$cur
-			note=" — read-only"
-		fi
+	note=
+	if [ "$new" != "$cur" ] && ! brightnessctl -q -c leds -d "$KBD_LED" set "$new" 2>/dev/null; then
+		# Not in the `input` group: say so, or the key looks dead.
+		new=$cur note=" — read-only"
 	fi
-
-	pct=$((new * 100 / max))
-	if [ "$new" -eq 0 ]; then icon='󰌍'; else icon='󰌌'; fi
-	show "$icon  kbd $new/$max$note" "$pct"
+	show "Keyboard $new/$max$note" $((new * 100 / max)) keyboard-brightness-symbolic
 	;;
 
-# ----------------------------------------------------------------- nightlight
 nightlight | night)
-	# wlsunset wants -T above -t, and a sunset a minute ago with sunrise a minute
-	# before that is "night for the next 24h": the forced-on mode.
+	# A sunset a minute ago with sunrise a minute before that is "night for the
+	# next 24h": wlsunset's forced-on mode.
 	forced() {
 		pkill -x wlsunset
 		setsid -f wlsunset -t "$1" -T "$NIGHT_DAY_TEMP" -d 1 \
@@ -340,106 +176,72 @@ nightlight | night)
 	start)
 		pgrep -x wlsunset >/dev/null && exit 0
 		setsid -f wlsunset -t "$NIGHT_TEMP" -T "$NIGHT_DAY_TEMP" -s "$NIGHT_ON" -S "$NIGHT_OFF" >/dev/null 2>&1
-		exit 0
 		;;
 	warmer | cooler)
 		if [ "$2" = warmer ]; then t=$((NIGHT_TEMP - NIGHT_STEP)); else t=$((NIGHT_TEMP + NIGHT_STEP)); fi
 		[ "$t" -lt "$NIGHT_MIN" ] && t=$NIGHT_MIN
 		[ "$t" -gt "$NIGHT_MAX" ] && t=$NIGHT_MAX
 		mkdir -p "${NIGHT_FILE%/*}"
-		echo "$t" > "$NIGHT_FILE"
+		echo "$t" >"$NIGHT_FILE"
 		forced "$t"
-		# Bar fills as it gets warmer.
-		show "󰖔  Night light ${t}K" $(((NIGHT_MAX - t) * 100 / (NIGHT_MAX - NIGHT_MIN)))
-		exit 0
+		show "Night light ${t}K" $(((NIGHT_MAX - t) * 100 / (NIGHT_MAX - NIGHT_MIN))) night-light-symbolic
+		;;
+	*)
+		if pgrep -x wlsunset >/dev/null; then
+			pkill -x wlsunset
+			show "Night light off" off night-light-symbolic
+		else
+			forced "$NIGHT_TEMP"
+			show "Night light ${NIGHT_TEMP}K" on night-light-symbolic
+		fi
 		;;
 	esac
-	if pgrep -x wlsunset >/dev/null; then
-		pkill -x wlsunset
-		show "󰖨  Night light off"
-	else
-		forced "$NIGHT_TEMP"
-		show "󰖔  Night light ${NIGHT_TEMP}K"
-	fi
 	;;
 
-# -------------------------------------------------------------------- touchpad
 touchpad)
-	# all-devices has no enabled flag, hence the flag file. A native bind would
-	# flip the device behind the flag's back and every popup after would lie.
-	if [ -f "$TP_FLAG" ]; then want=on; else want=off; fi
+	# mango can't report the touchpad state, so a flag file tracks it.
 	[ -n "${MANGO_INSTANCE_SIGNATURE:-}" ] || exit 0
 	mmsg dispatch toggle_trackpad_enable >/dev/null 2>&1 || exit 1
-	if [ "$want" = on ]; then
-		rm -f "$TP_FLAG"
-		show '󰟸  touchpad on'
+	if [ -f "$RUN/touchpad-off" ]; then
+		rm -f "$RUN/touchpad-off"
+		show 'Touchpad on' on input-touchpad-symbolic
 	else
-		: >"$TP_FLAG"
-		show '󰤳  touchpad off'
+		: >"$RUN/touchpad-off"
+		show 'Touchpad off' off input-touchpad-symbolic
 	fi
 	;;
 
-# ------------------------------------------------------------------ lock keys
-# Display only -- the key toggles itself, this reports it. The kernel LED is the
-# source of truth; three keyboards expose these here, and any one lit means on.
-#
-# Bound non-consuming, so the key still reaches xkb and Caps lock keeps
-# capitalising. LOCK_SETTLE covers the read.
 capslock | numlock)
-	sleep "$LOCK_SETTLE"
-	on=0
+	# The LED flips a few ms after the keypress; read it too early and it is stale.
+	sleep 0.15
+	state=off
 	for f in /sys/class/leds/*::"$1"/brightness; do
-		[ -r "$f" ] || continue
-		read -r v <"$f"
-		[ "$v" -gt 0 ] && {
-			on=1
-			break
-		}
+		read -r v <"$f" 2>/dev/null && [ "$v" -gt 0 ] && state=on && break
 	done
-
-	case "$1" in
-	capslock) icon='󰘲' label='caps lock' ;;
-	numlock) icon='󰎠' label='num lock' ;;
-	esac
-
-	if [ "$on" = 1 ]; then
-		show "$icon  $label on"
-	else
-		show "$icon  $label off"
-	fi
+	case "$1" in capslock) label='Caps Lock' ;; *) label='Num Lock' ;; esac
+	show "$label $state" "$state" input-keyboard-symbolic
 	;;
 
-# --------------------------------------------------------------------- media
 playpause | next | prev)
 	case "$1" in
-	playpause) playerctl play-pause 2>/dev/null || exit 0 ;;
-	# `previous`, not `prev`: that is playerctl's spelling. The subcommand here
-	# stays `prev` to match XF86AudioPrev.
-	next) playerctl next 2>/dev/null || exit 0 ;;
-	prev) playerctl previous 2>/dev/null || exit 0 ;;
-	esac
-	# playerctl keeps reporting the pre-toggle status for a moment after the
-	# call, so give the player a beat to settle before asking what it did. The
-	# key press has already taken effect — this only delays the popup.
+	playpause) playerctl play-pause ;;
+	next) playerctl next ;;
+	prev) playerctl previous ;;
+	esac 2>/dev/null || exit 0
+	# playerctl reports the old status for a moment after the call.
 	sleep 0.2
-	status=$(playerctl status 2>/dev/null) || exit 0
-	text=$(playerctl metadata --format '{{artist}} - {{title}}' 2>/dev/null)
-	text=${text# - }
-	[ "${#text}" -gt 48 ] && text=$(printf '%.47s…' "$text")
-	# A skip shows which way it went; play/pause shows the resulting state. Both
-	# then print the track, which is the useful part of either popup.
-	case "$1" in
-	next) icon='󰒭' ;;
-	prev) icon='󰒮' ;;
-	*)
-		case $status in
-		Playing) icon='󰐊' ;;
-		Paused) icon='󰏤' ;;
-		*) exit 0 ;;
-		esac
-		;;
+	status=$(playerctl status 2>/dev/null)
+	case $status in Playing | Paused) ;; *) exit 0 ;; esac
+	art=$(playerctl metadata mpris:artUrl 2>/dev/null)
+	case $art:$1:$status in
+	file://*) icon=${art#file://} ;;
+	*:next:*) icon=media-skip-forward-symbolic ;;
+	*:prev:*) icon=media-skip-backward-symbolic ;;
+	*:Playing) icon=media-playback-start-symbolic ;;
+	*) icon=media-playback-pause-symbolic ;;
 	esac
-	show "$icon  ${text:-$status}"
+	notify-send -a "$status" -h string:x-canonical-private-synchronous:osd -i "$icon" \
+		"$(playerctl metadata title 2>/dev/null || echo "$status")" "$(playerctl metadata artist 2>/dev/null)"
 	;;
 
 *) usage ;;

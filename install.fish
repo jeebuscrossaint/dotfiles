@@ -185,8 +185,8 @@ set -g dep_table \
     "compositor|path:/usr/lib/hyprpolkitagent/hyprpolkitagent|hyprpolkitagent|hyprpolkitagent||" \
     "compositor|path:/usr/lib/qt6/qml/org/hyprland/style|hyprland-qt-support (hypr* Qt app style)|hyprland-qt-support||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-gtk /usr/libexec/xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk||" \
-    "desktop|cmd:dunst|dunst|dunst||" \
-    "desktop|cmd:fuzzel|fuzzel|fuzzel||" \
+    "desktop|cmd:lucent|lucent (notifications + OSD)||lucent|" \
+    "desktop|cmd:vicinae|vicinae (launcher + clipboard)||vicinae|" \
     "desktop|cmd:hypridle|hypridle|hypridle||" \
     "desktop|cmd:hyprlock|hyprlock|hyprlock||" \
     "desktop|cmd:conky|conky|conky||" \
@@ -197,7 +197,8 @@ set -g dep_table \
     "desktop|cmd:swaybg|swaybg|swaybg||" \
     "desktop|path:/opt/activitywatch/aw-server-rust/aw-server-rust|activitywatch||activitywatch-bin|" \
     "desktop|cmd:aw-awatcher|awatcher||aw-awatcher|" \
-    "terminal|cmd:kitty|kitty|kitty||" \
+    "terminal|cmd:ghostty|ghostty|ghostty||" \
+    "terminal|cmd:kitten|kitty (kitten icat for lf previews)|kitty||" \
     "terminal|cmd:micro|micro|micro||" \
     "terminal|cmd:less|less|less||" \
     "terminal|cmd:lsd|lsd|lsd||" \
@@ -205,7 +206,6 @@ set -g dep_table \
     "terminal|cmd:fastfetch|fastfetch|fastfetch||" \
     "terminal|cmd:rg|ripgrep|ripgrep||" \
     "clipboard|cmd:wl-copy|wl-clipboard|wl-clipboard||" \
-    "clipboard|cmd:cliphist|cliphist|cliphist||" \
     "clipboard|cmd:wl-clip-persist|wl-clip-persist||wl-clip-persist|" \
     "clipboard|cmd:grim|grim|grim||" \
     "clipboard|cmd:slurp|slurp|slurp||" \
@@ -226,6 +226,7 @@ set -g dep_table \
     "system|cmd:udisksctl|udisks2|udisks2||" \
     "system|cmd:udiskie|udiskie|udiskie||" \
     "system|cmd:paccache|pacman-contrib|pacman-contrib||" \
+    "system|path:/usr/lib/oo7-daemon|oo7 (secret service)|oo7||" \
     "system|path:/usr/lib/systemd/system-generators/zram-generator|zram-generator|zram-generator||" \
     "system|cmd:tailscale|tailscale|tailscale||" \
     "theme|cmd:cargo|rust toolchain|rustup||https://rustup.rs" \
@@ -246,7 +247,6 @@ set -g dep_table \
     "apps|cmd:overskride|overskride||overskride-bin|" \
     "apps|cmd:bluetoothctl|bluez-utils|bluez-utils||" \
     "apps|cmd:openlogi|openlogi||openlogi-bin||logitech" \
-    "apps|cmd:tradingview|tradingview||tradingview|" \
     "apps|cmd:yt-dlp|yt-dlp|yt-dlp||" \
     "apps|path:/usr/lib/zathura/libpdf-poppler.so|zathura pdf backend|zathura-pdf-poppler||" \
     "apps|cmd:helium-browser|helium||helium-browser-bin|" \
@@ -262,7 +262,7 @@ set -g dep_table \
     "cli|cmd:tree|tree|tree||" \
     "cli|cmd:unzip|unzip|unzip||" \
     "chat|cmd:slack|slack||slack-desktop|" \
-    "chat|cmd:discord|discord|discord||" \
+    "chat|cmd:yapfast|yapfast||yapfast-bin|" \
     "dev|cmd:claude|claude code||claude-code|" \
     "dev|cmd:claude-desktop|claude desktop||claude-desktop|" \
     "dev|cmd:code|vscode||visual-studio-code-bin|" \
@@ -839,6 +839,31 @@ function ensure_services
     enable_service --user pipewire.socket
     enable_service --user pipewire-pulse.socket
     enable_service --user wireplumber.service
+
+    # The secret service yapfast keeps its Discord login in. oo7 ships only a
+    # systemd alias for it, no D-Bus activation file, so nothing starts it on
+    # demand: unenabled, yapfast fails with "could not access the OS credential
+    # store".
+    #
+    # tty1 autologins, so no password ever reaches PAM and pam_oo7 has nothing
+    # to unlock with. Instead the unit imports oo7.keyring-encryption-password:
+    # a random secret, sealed to this machine by systemd-creds (host key, plus
+    # the TPM2 when there is one; no PCRs, so firmware/Secure Boot updates don't
+    # break it). With it the
+    # daemon creates and unlocks the Login keyring at start, no prompt, and a
+    # login-password change doesn't touch it. Made before the first start so the
+    # Login keyring is born encrypted with it; a keyring that already exists
+    # under another secret stays locked and has to be re-keyed by hand
+    # (oo7-cli change-secret -k <file>).
+    set -l oo7_cred ~/.config/credstore.encrypted/oo7.keyring-encryption-password
+    if test -x /usr/lib/oo7-daemon; and not test -e $oo7_cred
+        step "systemd-creds --user encrypt oo7.keyring-encryption-password"
+        mkdir -p (path dirname $oo7_cred); and chmod 700 (path dirname $oo7_cred)
+        head -c 32 /dev/urandom | base64 -w0 | systemd-creds --user --tpm2-pcrs= encrypt --name=oo7.keyring-encryption-password - $oo7_cred
+        and chmod 600 $oo7_cred
+        or note "could not seal the oo7 keyring secret — the keyring will start locked"
+    end
+    test -x /usr/lib/oo7-daemon; and enable_service --user oo7-daemon.service
 
     command -q smartctl; and enable_service smartd
     command -q sshd; and enable_service sshd

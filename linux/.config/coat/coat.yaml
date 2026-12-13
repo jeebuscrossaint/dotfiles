@@ -2,13 +2,13 @@
 
 enabled:
   - fish
-  - kitty
+  - ghostty
   - micro
   - bat
   - btop
   - zathura
   - gtk
-  - discord
+  - yapfast
   - mpv
   - vscode
   - fastfetch
@@ -17,8 +17,8 @@ enabled:
   - satty
   - hyprlock
   - mango
-  - dunst
-  - fuzzel
+  - lucent
+  - vicinae
   - conky
   - colors
   - tty
@@ -37,15 +37,15 @@ opacity:
   # Blur only shows through a translucent surface, so at 1.0 an opaque terminal
   # frosts nothing and the effects block appears to do less than it does.
   terminal: 1.0    # was 0.75; opaque for now
-  popups: 1.0     # fuzzel + dunst; enough transparency for compositor blur
+  popups: 1.0     # no enabled module reads this now; lucent and vicinae set their own
   applications: 1.0
   desktop: 1.0     # conky, which has only the wallpaper behind it anyway
 
 font:
   emoji: "Noto Color Emoji"
-  monospace: "ShureTechMono Nerd Font Mono"
-  sansserif: "ShureTechMono Nerd Font Mono"
-  serif: "ShureTechMono Nerd Font Mono"
+  monospace: "Iosevka Nerd Font Mono"
+  sansserif: "Iosevka Nerd Font Mono"
+  serif: "Iosevka Nerd Font Mono"
   sizes:
     terminal: 13
     desktop: 13

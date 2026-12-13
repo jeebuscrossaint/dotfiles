@@ -1,7 +1,7 @@
 set -g fish_greeting
 
 set -x EDITOR micro
-set -x TERMINAL kitty
+set -x TERMINAL ghostty
 set -x LANG en_US.UTF-8
 set -x LC_ALL en_US.UTF-8
 

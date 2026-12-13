@@ -1,0 +1,19 @@
+[Desktop Entry]
+# Override of the package entry: --theme-dev watches the theme coat writes and
+# shows it again each time coat saves it, so a scheme change recolours a
+# running Yapfast with no restart. It only takes effect on the start that
+# launches the process (a later start just raises the window), hence here and
+# not on the command line. It has to come before --open-link, which reads
+# everything after it as the link. The path is spelled out because Exec does
+# no $HOME expansion.
+Type=Application
+Name=Yapfast
+GenericName=Chat
+Comment=Chat and voice for Matrix and Discord
+Exec=yapfast --theme-dev /home/amarnath/.config/yapfast/coat --open-link %u
+Icon=io.github.yapfast.Yapfast
+Terminal=false
+Categories=Network;InstantMessaging;Chat;
+MimeType=x-scheme-handler/yapfast;
+Keywords=Matrix;Discord;Voice;
+StartupWMClass=io.github.yapfast.Yapfast

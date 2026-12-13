@@ -90,6 +90,11 @@ function c.fade(hex, floor, n)
     return out
 end
 
+-- The panel both configs draw behind their text: base00 at bg_alpha/255, with
+-- bg_pad px of it around the text on every side.
+c.bg_pad   = 16
+c.bg_alpha = 217
+
 -- The screen, and the two constants that turn a font size into pixels.
 --
 -- Both panels were written for this machine's 2560x1600 and neither fit a 14"
@@ -129,13 +134,14 @@ end
 -- anchored to opposite corners and must not meet in the middle.
 --
 -- margin is counted twice: the gap the panel is anchored with, and the same again
--- at the bottom so the block does not end flush against the edge.
+-- at the bottom so the block does not end flush against the edge. The background
+-- padding sits inside both, so it rides along.
 function c.fit_size(lines, cols, want, frac, floor, margin)
     frac  = frac or 0.5
     floor = floor or 7
-    margin = margin or 24
+    margin = (margin or 24) + c.bg_pad
     local by_h = (c.screen_h - margin * 2) / (lines * c.px_per_line)
-    local by_w = (c.screen_w * frac) / (cols * c.px_per_col)
+    local by_w = (c.screen_w * frac - c.bg_pad * 2) / (cols * c.px_per_col)
     return math.max(floor, math.floor(math.min(by_h, by_w, want)))
 end
 

@@ -9,7 +9,6 @@ image() {
 # Keyed on path, inode, size and mtime, so an edited file gets a fresh thumbnail.
 thumb() {
     mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/lf"
-    # ls -liLn and cksum, not GNU stat/md5sum, so this runs on OpenBSD too.
     key=$({ readlink -f "$1"; ls -liLn -- "$1"; } | cksum)
     echo "${XDG_CACHE_HOME:-$HOME/.cache}/lf/thumb.${key%% *}"
 }
