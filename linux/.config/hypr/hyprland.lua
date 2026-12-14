@@ -70,7 +70,9 @@ hl.env("MOZ_ENABLE_WAYLAND", "1")
 hl.env("_JAVA_AWT_WM_NONREPARENTING", "1")
 hl.env("XCURSOR_THEME", "WhiteSur-cursors")
 hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_THEME", "WhiteSur-cursors")
+-- macOS pointer (apple_hyprcursor). Xcursor-only apps keep WhiteSur, the
+-- nearest Xcursor theme installed.
+hl.env("HYPRCURSOR_THEME", "macOS-hypr")
 hl.env("HYPRCURSOR_SIZE", "24")
 
 ------------------------------------------------------------------ autostart
@@ -89,6 +91,7 @@ hl.on("hyprland.start", function()
 		"audio-ensure",
 		"udiskie",
 		"battery-watch",
+		"[ -f ~/.config/sfx-mute ] || pw-play --volume=0.4 /usr/share/sounds/ocean/stereo/desktop-login.oga",
 		"rog-control-center --background --autostart",
 		"hyprsunset", -- schedule in hyprsunset.conf; osd nightlight nudges it
 		"hypridle", -- lock at 5 min, blank at 5:30: hypridle.conf
@@ -683,6 +686,9 @@ hl.window_rule({ name = "pip", match = { title = "^Picture-in-Picture$" }, float
 hl.window_rule({ name = "steam-toasts", match = { class = "^(steam)$", title = "^(notificationtoasts_.*)$" }, float = true })
 -- mango's idle_inhibit_when_fullscreen: video and games hold off hypridle.
 hl.window_rule({ name = "fullscreen-awake", match = { class = ".*" }, idle_inhibit = "fullscreen" })
+-- aerial (~/Projects/aerial): the idle screensaver gets its own special
+-- workspace, fullscreen, so the layout underneath never moves.
+hl.window_rule({ name = "aerial", match = { class = "^aerial$" }, workspace = "special:aerial", fullscreen = true, no_anim = true, idle_inhibit = "none" })
 
 -- Lucent, Ghostty and Vicinae ask for their own blur (ext-background-effect),
 -- so these rules only pick animations. selection = slurp.
@@ -783,7 +789,7 @@ hl.bind(mod .. " + SHIFT + T", hl.dsp.exec_cmd([[coat random -y >/dev/null 2>&1;
 hl.bind(mod .. " + ALT + T", hl.dsp.exec_cmd("coat match"))
 
 -- session
-hl.bind(mod .. " + L", hl.dsp.exec_cmd("pidof hyprlock || hyprlock"))
+hl.bind(mod .. " + L", hl.dsp.exec_cmd("loginctl lock-session")) -- hypridle's lock_cmd: aerial-lock
 hl.bind(mod .. " + P", hl.dsp.exec_cmd(
 	"if [ -e ~/.cache/conky.off ]; then rm -f ~/.cache/conky.off; else touch ~/.cache/conky.off; pkill -x conky; fi"))
 hl.bind(mod .. " + SHIFT + C", hl.dsp.reload_config())

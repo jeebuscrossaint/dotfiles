@@ -238,11 +238,16 @@ set -g dep_table \
     "theme|path:/usr/share/themes/adw-gtk3-dark|adw-gtk3|adw-gtk-theme||" \
     "theme|cmd:qt6ct|qt6ct|qt6ct||" \
     "theme|path:/usr/share/icons/WhiteSur-cursors|WhiteSur cursors||whitesur-cursor-theme-git|" \
+    "theme|path:/usr/share/icons/macOS-hypr|macOS hyprcursor||apple_hyprcursor|" \
+    "theme|path:/usr/share/sounds/ocean|Ocean sound theme|ocean-sound-theme||" \
+    "fonts|font:SF Pro Text|SF Pro||apple-fonts|" \
+    "fonts|font:SFMono Nerd Font Mono|SF Mono Nerd Font||nerd-fonts-sf-mono|" \
     "fonts|font:Noto Color Emoji|Noto Color Emoji|noto-fonts-emoji||" \
     "fonts|font:Times New Roman|microsoft core fonts||ttf-ms-fonts|" \
     "fonts|font:Ioskeley Mono|Ioskeley Mono||ttf-ioskeley-mono-unhinted|" \
     "fonts|font:NeoSpleen|NeoSpleen||ttf-neospleen-nerd-font|" \
     "apps|cmd:btop|btop|btop||" \
+    "apps|path:/usr/lib/dri/iHD_drv_video.so|intel-media-driver (Intel video decode)|intel-media-driver||" \
     "apps|cmd:mpv|mpv|mpv||" \
     "apps|path:/usr/share/mpv/scripts/uosc|mpv-uosc (mpv interface)|mpv-uosc||" \
     "apps|cmd:webcamoid|webcamoid|webcamoid||" \

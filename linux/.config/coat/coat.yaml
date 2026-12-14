@@ -46,11 +46,11 @@ opacity:
 
 font:
   emoji: "Noto Color Emoji"
-  monospace: "Iosevka Nerd Font Mono"
+  monospace: "SFMono Nerd Font Mono"
   sansserif: "SF Pro Text"
   serif: "Iosevka Nerd Font Mono"
   sizes:
-    terminal: 13
+    terminal: 12
     desktop: 13
     popups: 13
 

@@ -45,9 +45,12 @@ show() {
 		${hint:+-h "$hint"} ${3:+-i "$3"} "$1"
 }
 
+# Ocean (KDE's set) where it has the event, freedesktop's otherwise.
 sound() {
 	[ -f "$HOME/.config/sfx-mute" ] && return
-	pw-play --volume=0.4 "/usr/share/sounds/freedesktop/stereo/$1.oga" >/dev/null 2>&1 &
+	for d in /usr/share/sounds/ocean/stereo /usr/share/sounds/freedesktop/stereo; do
+		[ -f "$d/$1.oga" ] && { pw-play --volume=0.4 "$d/$1.oga" >/dev/null 2>&1 & return; }
+	done
 }
 
 # Which card owns eDP depends on the BIOS MUX, so the backlight name changes:
