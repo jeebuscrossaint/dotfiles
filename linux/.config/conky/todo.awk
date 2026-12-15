@@ -5,7 +5,7 @@
 # the window edge mid-character.
 BEGIN {
     if (width == 0) width = 48
-    pad = "     "
+    pad = "      "
     label = pad
 }
 
@@ -33,7 +33,7 @@ function emit(pre, text, hang, colour,    room, cut) {
 # A heading becomes the dim label on the line after it, like the other panels.
 /^#+ / {
     sub(/^#+ +/, "", s)
-    label = length(s) < 5 ? "${color2}" s substr(pad, 1, 5 - length(s)) "${color}" : "${color2}" s "${color}\n" pad
+    label = length(s) < 6 ? "${color2}" s substr(pad, 1, 6 - length(s)) "${color}" : "${color2}" s "${color}\n" pad
     next
 }
 

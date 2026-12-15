@@ -1,0 +1,7 @@
+
+/* satty's toolbars, square and hairlined like rofi. The classes are satty's own. */
+.overlay .toolbar-top,
+.overlay .toolbar-bottom {
+    border-radius: 0;
+    border: 1px solid alpha(currentColor, 0.25);
+}

@@ -8,3 +8,7 @@ include coat-theme
 # Draw a placeholder while a page renders, using the theme's
 # render-loading-bg/fg (set in coat-theme).
 set render-loading true
+
+# rofi's row padding, so the statusbar and inputbar sit like its inputbar.
+set statusbar-h-padding 8
+set statusbar-v-padding 6

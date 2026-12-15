@@ -10,7 +10,7 @@
 
   // Colours come from coat: ~/.config/micro/colorschemes/coat.micro, regenerated
   // by `coat apply micro`. Never edit that file. `truecolor` is 'auto' by
-  // default, which trusts $COLORTERM -- ghostty sets it, but pinning 'on' means a
+  // default, which trusts $COLORTERM -- kitty sets it, but pinning 'on' means a
   // terminal that under-reports does not silently drop the scheme to 256 colours.
   "colorscheme": "coat",
   "truecolor": "on",

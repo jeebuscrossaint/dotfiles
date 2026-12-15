@@ -45,16 +45,21 @@ def capecol: if n >= 2500 then "${color3}" elif n >= 1000 then "${color}" else "
 def licol: if n <= -4 then "${color3}" elif n <= 0 then "${color}" else "${color2}" end;
 def C: "${color}";
 def S: " ${color2}·${color} ";
-def L(name): "${color2}\(name)\(" " * (5 - (name | length)))${color}";
+def L(name): "${color2}\(name)\(" " * (6 - (name | length)))${color}";
 
 def f2c: ((n - 32) * 5 / 9) | round;
-def d1: (n * 10 | round) / 10;
-def d2: (n * 100 | round) / 100;
+# Fixed decimals as a string, trailing zeros kept, so a value holds its width
+# from one fetch to the next and the column after it does not shift.
+def fx(p): n as $x | pow(10; p) as $m | (($x | fabs) * $m | round) as $v
+  | ($v % $m | tostring) as $f
+  | "\(if $x < 0 and $v > 0 then "-" else "" end)\($v / $m | floor).\("0" * (p - ($f | length)))\($f)";
+def d1: fx(1);
+def d2: fx(2);
 # Open-Meteo switches ALL lengths to imperial when precipitation_unit=inch, so
 # visibility, freezing_level_height and boundary_layer_height all arrive in FEET.
 # Check current_units in the response, not the docs. (elevation stays metres --
 # it is response metadata, not a unit-switched reading.)
-def mi: (n / 5280 * 10 | round) / 10;
+def mi: n / 5280 | d1;
 def hm: .[11:16] as $t | ($t[0:2] | tonumber) as $H
   | (if $H == 0 then 12 elif $H > 12 then $H - 12 else $H end)
   | "\(.):\($t[3:5])\(if $H < 12 then "A" else "P" end)";
@@ -81,35 +86,85 @@ def moonname: moonp
     else "waning crescent" end;
 def moonillum: ((1 - (6.283185307179586 * moonp | cos)) / 2 * 100) | round;
 
+# A grid, not a sentence: each row is cells padded to fixed column widths, so a
+# value sits in the same column on every row and the eye can run down it. Widths
+# count visible characters only; .s carries the ${color} markup, .t the text.
+# The first column fits the longest moon phase ("waxing crescent").
+def W: [16, 13, 12];
+def cell(k; v; col):
+  { t: ((if k == "" then "" else "\(k) " end) + v),
+    s: ((if k == "" then "" else "${color2}\(k)${color} " end) + col + v + "${color}") };
+def cell(k; v): cell(k; v; "");
+def r3: (" " * (3 - length)) + .;
+def row(name; $cells):
+  L(name) + ($cells | length as $n | to_entries
+    | map(.key as $k | .value
+          | if $k == $n - 1 then .s else .s + (" " * ([W[$k] - (.t | length), 2] | max)) end)
+    | join(""));
+
 .wx as $w
 | $w.current as $c
 | $w.daily as $d
 | $w.hourly as $h
 | (.aq.current // {}) as $q
 | (.alerts.features // []) as $al
-| (if (.loc.city // "") == "" then "\($w.latitude), \($w.longitude)"
+| (if (.loc.label // "") != "" then .loc.label
+   elif (.loc.city // "") == "" then "\($w.latitude), \($w.longitude)"
    else "\(.loc.city), \(.loc.region_code // "")" end) as $place
 | (($h.time | map(.[0:13]) | index($c.time[0:13])) // 0) as $i0
-| "${color1}\($place) · \($c.time|hm)\(C)",
-  "\(L("now"))\($c.temperature_2m|tcol)\($c.temperature_2m|round)°F\(C) / \($c.temperature_2m|f2c)°C\(S)feels \($c.apparent_temperature|tcol)\($c.apparent_temperature|round)°F\(C)\(S)\($c.weather_code|desc)",
-  "\(L("day"))hi \($d.temperature_2m_max[0]|tcol)\($d.temperature_2m_max[0]|round)\(C)\(S)lo \($d.temperature_2m_min[0]|round)°F\(S)\($d.precipitation_probability_max[0]|pcol)\($d.precipitation_probability_max[0])% rain\(C)",
-  "\(L("hum"))\($c.relative_humidity_2m)%\(S)dew \($c.dew_point_2m|round)°F\(S)spread \($c.temperature_2m - $c.dew_point_2m|round)°\(S)vpd \($c.vapour_pressure_deficit|d2)",
-  "\(L("wind"))\($c.wind_direction_10m|dir16) \($c.wind_speed_10m|round) g\($c.wind_gusts_10m|round) mph\(S)80m \($c.wind_speed_80m|round)\(S)180m \($c.wind_speed_180m|round)",
-  "\(L("pres"))\($c.pressure_msl|round) mb msl\(S)\($c.surface_pressure|round) sfc\(S)vis \($c.visibility|mi) mi",
-  "\(L("sky"))\($c.cloud_cover)% cloud\(S)lo \($c.cloud_cover_low)\(S)mid \($c.cloud_cover_mid)\(S)hi \($c.cloud_cover_high)",
-  "\(L("uv"))\($c.uv_index|uvcol)\($c.uv_index|round)\(C)\(S)rad \($c.shortwave_radiation|round) (\($c.direct_radiation|round) dir · \($c.diffuse_radiation|round) dif)",
-  "\(L("stab"))cape \($c.cape|capecol)\($c.cape|round)\(C)\(S)li \($c.lifted_index|licol)\($c.lifted_index|d1)\(C)\(S)cin \($c.convective_inhibition|round) J/kg",
-  "\(L("alt"))frz \($c.freezing_level_height|round) ft\(S)pbl \($c.boundary_layer_height|round) ft",
-  "\(L("soil"))\($c.soil_temperature_0cm|round)°F/0cm\(S)\($c.soil_temperature_6cm|round)°F/6cm\(S)wet \($c.soil_moisture_0_to_1cm|d2)\(S)et0 \($c.et0_fao_evapotranspiration|d2)\"",
-  "\(L("rain"))\($c.precipitation|d2)\" now\(S)\($d.precipitation_sum[0]|d2)\" today over \($d.precipitation_hours[0]|round)h",
-  (if ($q.us_aqi // null) == null then empty
-   else "\(L("aqi"))\($q.us_aqi|aqicol)\($q.us_aqi)\(C)\(S)pm2.5 \($q.pm2_5|d1)\(S)pm10 \($q.pm10|d1)\(S)o3 \($q.ozone|round)" end),
-  "\(L("sun"))\($d.sunrise[0]|hm) → \($d.sunset[0]|hm)\(S)\($d.daylight_duration[0]|dur)",
-  "\(L("moon"))\(moonname) \(moonillum)%",
+| "${color1}\($place)\(C)\(S)${color2}as of${color} \($c.time|hm)",
+  "",
   # Only while something is active; capped at two because the panel height
-  # is pinned to the worst case.
-  ($al[0:2][] | "\(L("alrt"))${color3}\(.properties.event // "alert" | .[0:44])\(C)"),
-  # Every hour to midnight, capped at 20 rows (the 4am worst case).
+  # is pinned to the worst case. NWS often repeats one event across several
+  # features, so one line per event name.
+  ($al | map(.properties.event // "alert") | unique[0:2][] | "\(L("alrt"))${color3}\(.)\(C)"),
+  # Today at a glance.
+  row("now";  [cell(""; "\($c.temperature_2m|round)°F / \($c.temperature_2m|f2c)°C"; $c.temperature_2m|tcol),
+               cell("feels"; "\($c.apparent_temperature|round)°F"; $c.apparent_temperature|tcol),
+               cell(""; $c.weather_code|desc)]),
+  row("day";  [cell("hi"; "\($d.temperature_2m_max[0]|round)°F"; $d.temperature_2m_max[0]|tcol),
+               cell("lo"; "\($d.temperature_2m_min[0]|round)°F"),
+               cell("pop"; "\($d.precipitation_probability_max[0] // "–")%"; $d.precipitation_probability_max[0]|pcol)]),
+  row("rain"; [cell("now"; "\($c.precipitation|d2)\""),
+               cell("today"; "\($d.precipitation_sum[0]|d2)\""),
+               cell("over"; "\($d.precipitation_hours[0]|round)h")]),
+  row("sun";  [cell("rise"; $d.sunrise[0]|hm), cell("set"; $d.sunset[0]|hm),
+               cell("len"; $d.daylight_duration[0]|dur)]),
+  row("moon"; [cell(""; moonname), cell("lit"; "\(moonillum)%")]),
+  "",
+  # The detailed readings.
+  row("hum";  [cell(""; "\($c.relative_humidity_2m)%"), cell("dew"; "\($c.dew_point_2m|round)°F"),
+               cell("spread"; "\($c.temperature_2m - $c.dew_point_2m|round)°"),
+               cell("vpd"; "\($c.vapour_pressure_deficit|d2)")]),
+  row("wind"; [cell(""; "\($c.wind_direction_10m|dir16) \($c.wind_speed_10m|round) mph"),
+               cell("gust"; "\($c.wind_gusts_10m|round)"),
+               cell("80m"; "\($c.wind_speed_80m|round)"), cell("180m"; "\($c.wind_speed_180m|round)")]),
+  row("pres"; [cell("msl"; "\($c.pressure_msl|round) mb"), cell("sfc"; "\($c.surface_pressure|round)"),
+               cell("vis"; "\($c.visibility|mi) mi")]),
+  row("sky";  [cell("cloud"; "\($c.cloud_cover)%"), cell("lo"; "\($c.cloud_cover_low)"),
+               cell("mid"; "\($c.cloud_cover_mid)"), cell("hi"; "\($c.cloud_cover_high)")]),
+  row("uv";   [cell(""; "\($c.uv_index|round)"; $c.uv_index|uvcol), cell("rad"; "\($c.shortwave_radiation|round)"),
+               cell("beam"; "\($c.direct_radiation|round)"), cell("dif"; "\($c.diffuse_radiation|round)")]),
+  (if ($q.us_aqi // null) == null then empty
+   else row("aqi"; [cell(""; "\($q.us_aqi)"; $q.us_aqi|aqicol), cell("pm2.5"; "\($q.pm2_5|d1)"),
+                    cell("pm10"; "\($q.pm10|d1)"), cell("o3"; "\($q.ozone|round)")]) end),
+  row("stab"; [cell("cape"; "\($c.cape|round)"; $c.cape|capecol), cell("li"; "\($c.lifted_index|d1)"; $c.lifted_index|licol),
+               cell("cin"; "\($c.convective_inhibition|round) J/kg")]),
+  row("alt";  [cell("frz"; "\($c.freezing_level_height|round) ft"), cell("pbl"; "\($c.boundary_layer_height|round) ft")]),
+  row("soil"; [cell("0cm"; "\($c.soil_temperature_0cm|round)°F"), cell("6cm"; "\($c.soil_temperature_6cm|round)°F"),
+               cell("wet"; "\($c.soil_moisture_0_to_1cm|d2)"), cell("et0"; "\($c.et0_fao_evapotranspiration|d2)\"")]),
+  "",
+  # Every hour to midnight, capped at 20 rows (the 4am worst case). Hour,
+  # temperature and rain chance share the first grid column as one tight table,
+  # each right-aligned and coloured on its own; the condition lands on column 2.
   ([range(0; 20) | ($i0 + .) as $i | select($h.time[$i] != null) | $i] | to_entries[]
    | .value as $i
-   | "\(if .key == 0 then L("hour") else "     " end)\(($h.time[$i]|h12) | (" " * (3 - length)) + .)  \($h.temperature_2m[$i]|tcol)\($h.temperature_2m[$i]|round)°\(C)  \($h.precipitation_probability[$i]|pcol)\($h.precipitation_probability[$i])%\(C)  \($h.weather_code[$i]|desc)")
+   | ($h.time[$i] | h12 | r3) as $hr
+   | ($h.temperature_2m[$i]) as $t
+   | ($h.precipitation_probability[$i]) as $p
+   | (($t // "–") | if type == "number" then round else . end | tostring | r3) as $ts
+   | (($p // "–") | tostring | r3) as $ps
+   | row(if .key == 0 then "hour" else "" end;
+         [{ t: "\($hr) \($ts)° \($ps)%",
+            s: "\($hr) \($t|tcol)\($ts)°\(C) \($p|pcol)\($ps)%\(C)" },
+          cell(""; $h.weather_code[$i]|desc)]))

@@ -7,36 +7,154 @@
 # panel's config, not a command anyone would run.
 #
 # ── Location ────────────────────────────────────────────────────────────────
-# IP geolocation, because nothing better is available on this machine:
+# Wifi first, IP as the fallback:
 #
 #   GPS      -- no radio. Checked: no /dev/gnss*, no WWAN modem.
-#   WiFi     -- BeaconDB returns 404 for the access points here; they are not in
-#               the crowdsourced database. GeoClue uses the same database, so
-#               configuring GeoClue would not change the answer.
-#   IP       -- what is left. Kilometre-scale at best, and on a university or
-#               corporate network it reports where the NETWORK is registered
-#               rather than where you are.
+#   Wifi     -- the access points in range, looked up in Apple's location service
+#               (gs-loc.apple.com/clls/wloc, what iPhones and Macs use). Metre-
+#               scale. BeaconDB, the open database, has none of the APs here and
+#               falls back to IP, so it is not used. Undocumented: Apple can
+#               change or close it, which is why IP stays behind it.
+#   IP       -- ipapi.co. Several miles off at best: the Comcast IPv6 here
+#               geolocates to Loxahatchee Groves, ~20 miles west.
 #
-# So treat the coordinates as approximate. The panel's first line shows the grid
-# point Open-Meteo actually answered for -- if it looks wrong, put your real
-# numbers in ~/.config/conky/weather.coords as "lat lon" on one line and this
-# stops asking the network entirely.
+# The wifi fix is named by Nominatim (OpenStreetMap) reverse geocoding, since
+# Apple returns only coordinates. Its policy wants a real User-Agent and at most
+# one request a second; once an hour is far inside that.
 #
-# Location is cached for an hour: an IP does not move on a 1-minute timer, and
-# ipapi.co's free tier is 1000 requests a day -- 1440 unconditional lookups would
-# blow straight past it. The cache is what keeps this endpoint legal.
+# ~/.config/conky/weather.coords ("lat lon [name]") still overrides both, for a
+# machine without wifi. It is outside the repo: it would be a home address.
+#
+# Cached for an hour: neither answer moves on a 1-minute timer, and ipapi.co's
+# free tier is 1000 requests a day.
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
 LOC="$CACHE/conky-loc.json"
 WX="$CACHE/conky-wx.json"
 OVERRIDE="$HOME/.config/conky/weather.coords"
 
+wifi_locate() {
+	command -v nmcli >/dev/null && command -v python3 >/dev/null || return 1
+	python3 -I - "$1" <<'PY'
+import json, statistics, struct, subprocess, sys, urllib.parse, urllib.request
+
+def varint(n):
+    out = b""
+    while True:
+        b, n = n & 0x7F, n >> 7
+        out += bytes([b | 0x80 if n else b])
+        if not n:
+            return out
+
+def read_varint(buf, i):
+    n = shift = 0
+    while True:
+        c = buf[i]; i += 1
+        n |= (c & 0x7F) << shift; shift += 7
+        if c < 0x80:
+            return n, i
+
+def fields(buf):
+    i = 0
+    while i < len(buf):
+        key, i = read_varint(buf, i)
+        f, wt = key >> 3, key & 7
+        if wt == 0:
+            v, i = read_varint(buf, i)
+        elif wt == 2:
+            n, i = read_varint(buf, i); v = buf[i:i + n]; i += n
+        elif wt == 1:
+            v = buf[i:i + 8]; i += 8
+        elif wt == 5:
+            v = buf[i:i + 4]; i += 4
+        else:
+            return
+        yield f, v
+
+def signed(v):
+    return v - (1 << 64) if v >= 1 << 63 else v
+
+# nmcli escapes the colons inside a BSSID. Apple answers with leading zeros
+# dropped from each octet, so requests are written that way too to match.
+scan = subprocess.run(["nmcli", "-t", "-f", "BSSID,SIGNAL", "dev", "wifi", "list"],
+                      capture_output=True, text=True, timeout=10).stdout
+aps = {}
+for line in scan.splitlines():
+    bssid, _, sig = line.rpartition(":")
+    try:
+        key = ":".join(format(int(x, 16), "x") for x in bssid.replace("\\:", ":").split(":"))
+        aps[key] = int(sig or 0)
+    except ValueError:
+        pass
+if not aps:
+    sys.exit(1)
+
+# Protobuf by hand: field 2 per AP holding its BSSID; trailing 0x20 0x01 asks for
+# only the APs sent, not Apple's neighbours of them.
+body = b""
+for bssid in sorted(aps, key=aps.get, reverse=True)[:16]:
+    entry = b"\x0a" + varint(len(bssid)) + bssid.encode()
+    body += b"\x12" + varint(len(entry)) + entry
+body += b"\x18\x00\x20\x01"
+head = b"\x00\x01\x00\x05en_US\x00\x13com.apple.locationd\x00\x0a8.1.12B411\x00\x00\x00\x01\x00\x00"
+req = urllib.request.Request(
+    "https://gs-loc.apple.com/clls/wloc",
+    data=head + struct.pack(">H", len(body)) + body,
+    headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "*/*",
+             "Accept-Language": "en-us",
+             "User-Agent": "locationd/1753.17 CFNetwork/889.9 Darwin/17.2.0"})
+resp = urllib.request.urlopen(req, timeout=15).read()[10:]
+
+pts = []
+for f, v in fields(resp):
+    if f != 2:
+        continue
+    bssid = loc = None
+    for g, w in fields(v):
+        if g == 1:
+            bssid = w.decode(errors="replace")
+        elif g == 2:
+            loc = dict(fields(w))
+    if not loc or bssid not in aps:
+        continue
+    lat, lon = signed(loc.get(1, 0)) * 1e-8, signed(loc.get(2, 0)) * 1e-8
+    if lat >= -90:  # -180 is Apple's "unknown AP"
+        pts.append((lat, lon, max(aps[bssid], 1)))
+if not pts:
+    sys.exit(1)
+
+# A hotspot or a router that moved house reports somewhere else entirely: drop
+# anything ~2 km from the median, then weight what is left by signal.
+mlat = statistics.median(p[0] for p in pts)
+mlon = statistics.median(p[1] for p in pts)
+pts = [p for p in pts if abs(p[0] - mlat) < 0.02 and abs(p[1] - mlon) < 0.02]
+w = sum(p[2] for p in pts)
+lat = round(sum(p[0] * p[2] for p in pts) / w, 5)
+lon = round(sum(p[1] * p[2] for p in pts) / w, 5)
+
+out = {"latitude": lat, "longitude": lon, "source": "wifi", "aps": len(pts)}
+try:
+    q = urllib.parse.urlencode({"format": "jsonv2", "lat": lat, "lon": lon, "zoom": 10})
+    r = urllib.request.Request("https://nominatim.openstreetmap.org/reverse?" + q,
+                               headers={"User-Agent": "conky-weather"})
+    a = json.load(urllib.request.urlopen(r, timeout=15)).get("address", {})
+    out["city"] = next((a[k] for k in ("city", "town", "village", "hamlet", "municipality", "county") if a.get(k)), "")
+    out["region_code"] = (a.get("ISO3166-2-lvl4") or "-").split("-")[-1]
+except Exception:
+    pass
+
+with open(sys.argv[1], "w") as fh:
+    json.dump(out, fh)
+PY
+}
+
 if [ -r "$OVERRIDE" ]; then
-	read -r LAT LON <"$OVERRIDE"
+	read -r LAT LON NAME <"$OVERRIDE"
 else
 	# -mmin +60 prints the file only when it is older than an hour, so a missing
 	# file and a stale one take the same branch.
 	if [ ! -s "$LOC" ] || [ -n "$(find "$LOC" -mmin +60 2>/dev/null)" ]; then
-		curl -sm 15 --fail https://ipapi.co/json/ -o "$LOC.new" &&
+		{ wifi_locate "$LOC.new" 2>/dev/null ||
+			curl -sm 15 --fail https://ipapi.co/json/ -o "$LOC.new"; } &&
 			mv -f "$LOC.new" "$LOC"
 		rm -f "$LOC.new"
 	fi
@@ -55,8 +173,7 @@ fi
 #
 #   forecast   Open-Meteo. No key, exact coordinates, `interval: 900`.
 #   air        Open-Meteo air-quality.
-#   alerts     NWS. US only, free, no key, but it requires a User-Agent that
-#              identifies you -- the API returns 403 to a generic one.
+#   alerts     NWS. US only, free, no key; a generic User-Agent is enough.
 #
 # Scope is TODAY, deliberately: forecast_days=1. Nothing past tonight is
 # requested, which is what buys the panel room to carry every reading Open-Meteo
@@ -87,15 +204,20 @@ curl -sm 15 --fail "https://api.open-meteo.com/v1/forecast?$F&$U&current=$CUR&ho
 
 curl -sm 15 --fail "https://air-quality-api.open-meteo.com/v1/air-quality?$F&current=us_aqi,pm2_5,pm10,ozone" -o "$T/aq.json"
 
-curl -sm 15 --fail -H "User-Agent: conky-weather (am397421@ucf.edu)" "https://api.weather.gov/alerts/active?point=$LAT,$LON" -o "$T/al.json"
+curl -sm 15 --fail -H "User-Agent: conky-weather" "https://api.weather.gov/alerts/active?point=$LAT,$LON" -o "$T/al.json"
 
 # The forecast is the only load-bearing one. Air and alerts degrade to empty
 # objects and weather.jq simply omits what it cannot draw.
 [ -s "$T/wx.json" ] || exit 0
 
 # The location lookup is carried through so the panel can say "Orlando, FL"
-# instead of a pair of coordinates. Absent when weather.coords overrides it.
-[ -r "$LOC" ] && cp "$LOC" "$T/loc.json" || echo '{}' >"$T/loc.json"
+# instead of a pair of coordinates. With weather.coords, its name or nothing --
+# never the IP lookup's city, which names somewhere else.
+if [ -r "$OVERRIDE" ]; then
+	jq -n --arg n "${NAME:-}" 'if $n == "" then {} else {label: $n} end' >"$T/loc.json"
+else
+	[ -r "$LOC" ] && cp "$LOC" "$T/loc.json" || echo '{}' >"$T/loc.json"
+fi
 
 jq -n \
 	--slurpfile wx "$T/wx.json" \

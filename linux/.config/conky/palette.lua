@@ -90,10 +90,11 @@ function c.fade(hex, floor, n)
     return out
 end
 
--- The panel both configs draw behind their text: base00 at bg_alpha/255, with
--- bg_pad px of it around the text on every side.
-c.bg_pad   = 16
-c.bg_alpha = 217
+-- The panel both configs draw behind their text: base00 at coat's opacity.desktop,
+-- bg_pad px of it around the text, then a bg_border px frame in default_color.
+c.bg_pad    = 16
+c.bg_border = 5
+c.bg_alpha  = c.argb or 255
 
 -- The screen, and the two constants that turn a font size into pixels.
 --
@@ -139,9 +140,9 @@ end
 function c.fit_size(lines, cols, want, frac, floor, margin)
     frac  = frac or 0.5
     floor = floor or 7
-    margin = (margin or 24) + c.bg_pad
+    margin = (margin or 24) + c.bg_pad + c.bg_border
     local by_h = (c.screen_h - margin * 2) / (lines * c.px_per_line)
-    local by_w = (c.screen_w * frac - c.bg_pad * 2) / (cols * c.px_per_col)
+    local by_w = (c.screen_w * frac - (c.bg_pad + c.bg_border) * 2) / (cols * c.px_per_col)
     return math.max(floor, math.floor(math.min(by_h, by_w, want)))
 end
 

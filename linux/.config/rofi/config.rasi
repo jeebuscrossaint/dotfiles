@@ -1,0 +1,107 @@
+// Start from nothing: without this rofi's built-in theme still paints the rows.
+@theme "/dev/null"
+@import "/home/amarnath/.config/rofi/coat-theme.rasi"
+// Font and colours come from coat-theme.rasi above (`coat apply rofi`). Every
+// key: `rofi -dump-config`, `rofi -dump-theme`.
+
+configuration {
+    modi:                 "drun,run";
+    // The clipboard picker turns icons back on for its image previews.
+    show-icons:           false;
+    terminal:             "kitty -1";
+    drun-display-format:  "{name}";
+    display-drun:         "apps";
+    display-run:          "run";
+    display-dmenu:        "";
+    drun-use-desktop-cache: true;
+    matching:             "fuzzy";
+    sort:                 true;
+    sorting-method:       "fzf";
+    case-sensitive:       false;
+    cycle:                true;
+    hover-select:         true;
+    me-select-entry:      "";
+    me-accept-entry:      "MousePrimary";
+    steal-focus:          false;
+}
+
+* {
+    background-color: transparent;
+    text-color:       @fg;
+    spacing:          0;
+}
+
+window {
+    location:         center;
+    width:            640px;
+    background-color: @bg;
+    border:           5px;
+    border-color:     @dim;
+    padding:          12px;
+}
+
+mainbox {
+    spacing:  8px;
+    children: [ inputbar, message, listview ];
+}
+
+inputbar {
+    padding:      4px 8px 10px;
+    spacing:      10px;
+    border:       0 0 1px;
+    border-color: @dim;
+    children:     [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+}
+
+entry {
+    placeholder:       "search";
+    placeholder-color: @dim;
+    cursor:            text;
+}
+
+message {
+    padding: 4px 8px;
+}
+
+textbox {
+    text-color: @dim;
+}
+
+listview {
+    lines:        8;
+    columns:      1;
+    fixed-height: false;
+    scrollbar:    false;
+    spacing:      2px;
+}
+
+element {
+    padding: 6px 8px;
+    spacing: 10px;
+}
+
+element selected.normal,
+element selected.active {
+    background-color: @accent;
+    text-color:       @bg-solid;
+}
+
+element normal.urgent,
+element alternate.urgent {
+    text-color: @urgent;
+}
+
+element-icon {
+    size:       1.4em;
+    text-color: inherit;
+}
+
+element-text {
+    text-color:     inherit;
+    vertical-align: 0.5;
+    highlight:      bold;
+}

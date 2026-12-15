@@ -62,7 +62,7 @@ map <c-n> push :mkdir<space>
 map <c-s> set hidden!
 map x $$f
 map X !$f
-map W $nohup ghostty >/dev/null 2>&1 &
+map W $nohup kitty -1 >/dev/null 2>&1 &
 map U $printf "%s" "$fx" | wl-copy
 
 # rename with the cursor at the end, the start, or just after the extension;

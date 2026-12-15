@@ -181,15 +181,12 @@ set -g dep_table \
     "installer|cmd:wget|wget|wget||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-wlr /usr/libexec/xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr||" \
     "compositor|cmd:mango|mangowm|mangowm||" \
-    "compositor|cmd:Hyprland|hyprland|hyprland||" \
-    "compositor|path:/usr/lib/xdg-desktop-portal-hyprland /usr/libexec/xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland|xdg-desktop-portal-hyprland||" \
-    "compositor|cmd:hyprsunset|hyprsunset (night light under Hyprland)|hyprsunset||" \
     "compositor|cmd:Xwayland|xorg-xwayland|xorg-xwayland||" \
     "compositor|path:/usr/lib/hyprpolkitagent/hyprpolkitagent|hyprpolkitagent|hyprpolkitagent||" \
     "compositor|path:/usr/lib/qt6/qml/org/hyprland/style|hyprland-qt-support (hypr* Qt app style)|hyprland-qt-support||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-gtk /usr/libexec/xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk||" \
     "desktop|cmd:lucent|lucent (notifications + OSD)||lucent|" \
-    "desktop|cmd:vicinae|vicinae (launcher + clipboard)||vicinae|" \
+    "desktop|cmd:rofi|rofi (launcher)|rofi||" \
     "desktop|cmd:strata|strata (file manager)||strata-bin|" \
     "desktop|cmd:hypridle|hypridle|hypridle||" \
     "desktop|cmd:hyprlock|hyprlock|hyprlock||" \
@@ -198,11 +195,8 @@ set -g dep_table \
     "desktop|cmd:wlsunset|wlsunset (night light)|wlsunset||" \
     "desktop|cmd:wdisplays|wdisplays|wdisplays||" \
     "desktop|cmd:wlopm|wlopm (screen blanking)|wlopm||" \
-    "desktop|cmd:swaybg|swaybg|swaybg||" \
-    "desktop|path:/opt/activitywatch/aw-server-rust/aw-server-rust|activitywatch||activitywatch-bin|" \
-    "desktop|cmd:aw-awatcher|awatcher||aw-awatcher|" \
-    "terminal|cmd:ghostty|ghostty|ghostty||" \
-    "terminal|cmd:kitten|kitty (kitten icat for lf previews)|kitty||" \
+    "desktop|cmd:swaybg|swaybg (wallpaper)|swaybg||" \
+    "terminal|cmd:kitty|kitty|kitty||" \
     "terminal|cmd:micro|micro|micro||" \
     "terminal|cmd:less|less|less||" \
     "terminal|cmd:lsd|lsd|lsd||" \
@@ -211,6 +205,7 @@ set -g dep_table \
     "terminal|cmd:rg|ripgrep|ripgrep||" \
     "clipboard|cmd:wl-copy|wl-clipboard|wl-clipboard||" \
     "clipboard|cmd:wl-clip-persist|wl-clip-persist||wl-clip-persist|" \
+    "clipboard|cmd:cliphist|cliphist (clipboard history)|cliphist||" \
     "clipboard|cmd:grim|grim|grim||" \
     "clipboard|cmd:slurp|slurp|slurp||" \
     "clipboard|cmd:satty|satty|satty||" \
@@ -234,23 +229,18 @@ set -g dep_table \
     "system|path:/usr/lib/systemd/system-generators/zram-generator|zram-generator|zram-generator||" \
     "system|cmd:tailscale|tailscale|tailscale||" \
     "theme|cmd:cargo|rust toolchain|rustup||https://rustup.rs" \
-    "theme|path:/usr/share/icons/WhiteSur-dark /usr/share/icons/WhiteSur|WhiteSur icon theme||whitesur-icon-theme|" \
     "theme|path:/usr/share/themes/adw-gtk3-dark|adw-gtk3|adw-gtk-theme||" \
     "theme|cmd:qt6ct|qt6ct|qt6ct||" \
-    "theme|path:/usr/share/icons/WhiteSur-cursors|WhiteSur cursors||whitesur-cursor-theme-git|" \
-    "theme|path:/usr/share/icons/macOS-hypr|macOS hyprcursor||apple_hyprcursor|" \
-    "theme|path:/usr/share/sounds/ocean|Ocean sound theme|ocean-sound-theme||" \
-    "fonts|font:SF Pro Text|SF Pro||apple-fonts|" \
-    "fonts|font:SFMono Nerd Font Mono|SF Mono Nerd Font||nerd-fonts-sf-mono|" \
+    "fonts|font:Iosevka Nerd Font Mono|Iosevka Nerd Font|ttf-iosevka-nerd||" \
     "fonts|font:Noto Color Emoji|Noto Color Emoji|noto-fonts-emoji||" \
     "fonts|font:Times New Roman|microsoft core fonts||ttf-ms-fonts|" \
     "fonts|font:Ioskeley Mono|Ioskeley Mono||ttf-ioskeley-mono-unhinted|" \
     "fonts|font:NeoSpleen|NeoSpleen||ttf-neospleen-nerd-font|" \
+    "apps|cmd:aerial-lock|aerial + aerial-lock (lock screen; make install)|||https://github.com/jeebuscrossaint/aerial" \
     "apps|cmd:btop|btop|btop||" \
     "apps|path:/usr/lib/dri/iHD_drv_video.so|intel-media-driver (Intel video decode)|intel-media-driver||" \
     "apps|cmd:mpv|mpv|mpv||" \
     "apps|path:/usr/share/mpv/scripts/uosc|mpv-uosc (mpv interface)|mpv-uosc||" \
-    "apps|cmd:webcamoid|webcamoid|webcamoid||" \
     "apps|cmd:zathura|zathura|zathura||" \
     "apps|cmd:chromium|chromium|chromium||" \
     "apps|cmd:prismlauncher|prismlauncher|prismlauncher|||minecraft" \
@@ -742,15 +732,15 @@ function ensure_resolved
     or note "resolved setup did not finish — check /etc/resolv.conf by hand"
 end
 
-# The session starts from a tty1 login, so tty1 logs in by itself; typing
-# `mango` there starts it (see the mango function in config.fish).
+# The session starts from a tty1 login, so tty1 logs in by itself; config.fish
+# then execs mango.
 function ensure_autologin
     command -q systemctl; or return 0
     set -l dir /etc/systemd/system/getty@tty1.service.d
     grep -q -- --skip-login $dir/autologin.conf 2>/dev/null; and return 0
 
     step "tty1 does not log in by itself, or prints a login banner first"
-    dim "agetty --autologin $USER on tty1, silently; type `mango` from there"
+    dim "agetty --autologin $USER on tty1, silently; fish starts mango"
     confirm "set that up?"; or return 0
     sudo mkdir -p $dir
     printf '[Service]\nExecStart=\nExecStart=-/usr/bin/agetty --skip-login --nonewline --noissue --autologin %s --noclear %%I $TERM\n' $USER \

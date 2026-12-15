@@ -3,4 +3,4 @@
 # finds slurp first and can only pick a whole monitor.
 [screencast]
 chooser_type=dmenu
-chooser_cmd=vicinae dmenu -p 'share'
+chooser_cmd=rofi -dmenu -p share

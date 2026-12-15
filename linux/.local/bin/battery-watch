@@ -1,39 +1,13 @@
 #!/bin/sh
-# battery-watch — warn once each at 20/10/5% while discharging, and chime when
-# the charger is connected or removed. Started by Hyprland.
+# battery-watch — warn once each at 20/10/5% while discharging. Started by mango.
 #
 # The battery is looked up on every poll: the BAT node has vanished for stretches
 # on this machine. hidpp_* (Logitech mouse) and ucsi-* (USB-C ports) also report
-# type=Battery and are skipped. The charger is checked every 2 s so the plug
-# sound lands when you plug in; the battery itself once a minute.
-
-sound() {
-	[ -f "$HOME/.config/sfx-mute" ] && return
-	for d in /usr/share/sounds/ocean/stereo /usr/share/sounds/freedesktop/stereo; do
-		[ -f "$d/$1.oga" ] && { pw-play --volume=0.4 "$d/$1.oga" >/dev/null 2>&1 & return; }
-	done
-}
-
-ac_online() {
-	for d in /sys/class/power_supply/*/; do
-		[ "$(cat "$d/type" 2>/dev/null)" = Mains ] && { cat "$d/online"; return; }
-	done
-	echo 0
-}
+# type=Battery and are skipped.
 
 warned=
-ac=$(ac_online)
-tick=0
 while :; do
-	sleep 2
-	now=$(ac_online)
-	if [ "$now" != "$ac" ]; then
-		if [ "$now" = 1 ]; then sound power-plug; else sound power-unplug; fi
-		ac=$now
-	fi
-	tick=$((tick + 1))
-	[ "$tick" -lt 30 ] && continue
-	tick=0
+	sleep 60
 
 	bat=
 	for d in /sys/class/power_supply/*/; do
@@ -51,10 +25,8 @@ while :; do
 		warned="$warned $t"
 		if [ "$t" = 5 ]; then
 			notify-send -u critical -i battery-caution-symbolic "Battery $cap%" "Plug in now."
-			sound battery-caution
 		else
 			notify-send -i battery-low-symbolic "Battery $cap%" "Running low."
-			sound battery-low
 		fi
 		break
 	done

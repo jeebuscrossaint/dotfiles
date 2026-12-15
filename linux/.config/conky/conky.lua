@@ -158,10 +158,13 @@ function conky_health(dir)
     end)
 end
 
+-- Through ${lua_parse}, with its dim word. Nothing at 0: firmware that does not
+-- count cycles (common on ASUS) reports 0, which is not a reading.
 function conky_cycles(dir)
     return cached("cycles:" .. dir, 600, function()
         local n = read_num(dir .. "/cycle_count")
-        return n and tostring(math.floor(n)) or ""
+        if not n or n == 0 then return "" end
+        return tostring(math.floor(n)) .. " ${color2}cycles${color}"
     end)
 end
 
@@ -181,5 +184,84 @@ function conky_governor()
         local v = f:read("*l") or ""
         f:close()
         return v
+    end)
+end
+
+-- One grid cell for conky.conf: an optional dim key, the value, then spaces out
+-- to `w` visible characters (at least two), so columns line up row to row.
+-- ${goto} would do this in pixels but ends the render on Wayland.
+--
+--   ${lua_parse cell 15 - ${cpu cpu0}%}    key "-" means none
+--   ${lua_parse cell 15 - @watts /sys/...} "@fn args" calls conky_fn directly;
+--                                           conky_parse cannot reach ${lua}
+--
+-- No colour reset after a keyless value, so a colour set before the cell (the
+-- hot-temperature red) carries through it.
+function conky_cell(w, key, ...)
+    local spec = table.concat({ ... }, " ")
+    local v
+    local fn = spec:match("^@(%S+)")
+    if fn then
+        local args = {}
+        for a in spec:gmatch("%S+") do args[#args + 1] = a end
+        table.remove(args, 1)
+        local f = _G["conky_" .. fn]
+        v = f and tostring(f(table.unpack(args)) or "") or ""
+    else
+        v = conky_parse(spec)
+    end
+    local shown = (key == "-" and "" or key .. " ") .. v
+    local out = (key == "-" and "" or "${color2}" .. key .. "${color} ") .. v:gsub("%$", "$$")
+    return out .. string.rep(" ", math.max((tonumber(w) or 0) - (utf8.len(shown) or #shown), 2))
+end
+
+-- Installed count from pacman; the update count from checkupdates, which checks a
+-- fresh copy of the sync db instead of whatever the last `pacman -Sy` left. It
+-- downloads, so it runs in the background every 3 hours and the panel reads the
+-- file it leaves: run inline, it would freeze the draw for seconds.
+local upd_file = os.getenv("HOME") .. "/.cache/conky-updates"
+function conky_pkgs(which)
+    if which ~= "upd" then
+        return cached("pkgs:all", 3600, function()
+            return ((slurp("pacman -Qq | wc -l") or ""):gsub("%s", ""))
+        end)
+    end
+    cached("pkgs:kick", 10800, function()
+        os.execute("sh -c 'checkupdates 2>/dev/null | wc -l > " .. upd_file .. ".tmp && mv "
+            .. upd_file .. ".tmp " .. upd_file .. "' >/dev/null 2>&1 &")
+        return ""
+    end)
+    return cached("pkgs:upd", 60, function()
+        local f = io.open(upd_file, "r"); if not f then return "?" end
+        local v = (f:read("*l") or ""):gsub("%s", ""); f:close()
+        return v ~= "" and v or "?"
+    end)
+end
+
+function conky_volpct() return conky_vol() .. "%" end
+
+-- ${battery_time} without the seconds, which only tick.
+function conky_battime(bat)
+    local t = conky_parse("${battery_time " .. bat .. "}")
+    local m = t:gsub("%s*%d+s$", "")
+    return m ~= "" and m or t
+end
+
+-- The kernel's own word for it: Charging, Discharging, Full, Not charging.
+function conky_batstatus(dir)
+    return cached("batstatus:" .. dir, 5, function()
+        local f = io.open(dir .. "/status", "r"); if not f then return "" end
+        local s = f:read("*l") or ""; f:close()
+        return s:lower()
+    end)
+end
+
+-- Now playing, or nothing: the artist and its dash only when there is an artist.
+function conky_track()
+    return cached("track", 5, function()
+        local s = slurp("playerctl metadata --format '{{artist}}\t{{title}}'") or ""
+        local artist, title = s:match("^([^\t\n]*)\t([^\n]*)")
+        if not title or title == "" then return "" end
+        return (artist ~= "" and artist .. " - " or "") .. title
     end)
 end

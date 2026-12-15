@@ -1,0 +1,36 @@
+#!/bin/sh
+# Clipboard history picker for Super+V: the list on the left, the selected image
+# large on the right (rofi's icon-current-entry). A script because mango caps a
+# config value at 255 bytes; it lives next to config.rasi because it is part of it.
+#
+# Images are decoded once into $XDG_RUNTIME_DIR/cliphist and attached as the
+# row's icon. The id column stays in each line for `cliphist decode` but is not
+# displayed.
+pkill -x rofi && exit
+d=$XDG_RUNTIME_DIR/cliphist
+mkdir -p "$d"
+
+sel=$(cliphist list | while IFS= read -r l; do
+	case $l in
+	*'[[ binary data'*)
+		i=${l%%[[:space:]]*}
+		[ -s "$d/$i" ] || printf '%s' "$l" | cliphist decode >"$d/$i"
+		printf '%s\0icon\037%s\n' "$l" "$d/$i"
+		;;
+	*) printf '%s\n' "$l" ;;
+	esac
+done | rofi -dmenu -show-icons -p clipboard -display-columns 2 -display-column-separator '\t' -theme-str '
+window          { width: 1100px; }
+mainbox         { orientation: horizontal; spacing: 12px; children: [ left, icon-current-entry ]; }
+left            { orientation: vertical; expand: false; width: 470px; spacing: 8px;
+                  children: [ inputbar, listview ]; }
+inputbar        { children: [ prompt, entry, num-filtered-rows, textbox-num-sep, num-rows ]; }
+textbox-num-sep { str: "/"; text-color: @dim; expand: false; }
+num-filtered-rows, num-rows { text-color: @dim; expand: false; }
+listview        { lines: 20; spacing: 0; }
+element         { padding: 2px 8px; }
+element-icon    { enabled: false; }
+icon-current-entry { expand: true; size: 500px; padding: 16px; border: 1px; border-color: @dim; }
+') || exit
+# Empty on Esc: stop there, or wl-copy would replace the clipboard with nothing.
+printf '%s' "$sel" | cliphist decode | wl-copy

@@ -1,7 +1,7 @@
 ; Shared by both panels. The fallbacks are palette.lua's, for when coat has not
 ; written coat.inc yet; the @Include comes LAST so coat's values win.
 [Variables]
-Font=SFMono Nerd Font Mono
+Font=Iosevka Nerd Font Mono
 SizeDesktop=11
 SizeTerminal=11
 Alpha=255

@@ -1,7 +1,16 @@
 set -g fish_greeting
 
 set -x EDITOR micro
-set -x TERMINAL ghostty
+set -x TERMINAL kitty
+
+# tty1 autologins (getty override) straight into mango, unlocked. exec, so a
+# crash restarts getty instead of leaving a logged-in shell.
+# `touch ~/.config/no-autostart` from tty2 stops it if mango ever crash-loops.
+# The fd limit is raised here too: see the mango function below.
+if status is-login; and test (tty) = /dev/tty1; and not set -q WAYLAND_DISPLAY; and not test -e ~/.config/no-autostart
+    ulimit -S -n (ulimit -H -n)
+    exec mango
+end
 set -x LANG en_US.UTF-8
 set -x LC_ALL en_US.UTF-8
 
