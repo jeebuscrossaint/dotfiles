@@ -1,5 +1,5 @@
 #!/bin/sh
-# osd — change volume/brightness/etc. and show it as a Lucent OSD.
+# osd — change volume/brightness/etc. and show it as a mako popup.
 #
 #   osd volume up|down|mute        osd nightlight [start|warmer|cooler]
 #   osd mic mute                   osd touchpad
@@ -33,12 +33,11 @@ usage() {
 }
 
 # show <text> [value 0-100 | on | off] [icon]
-# The shared synchronous tag makes each popup replace the last. Lucent's level
-# OSD drops the text, so the icon must be an icon-theme name.
+# The shared synchronous tag makes each popup replace the last. on/off draw no
+# bar: the text already says which.
 show() {
 	case ${2:-} in
-	'') hint= ;;
-	on | off) hint=string:x-lucent-osd-state:$2 ;;
+	'' | on | off) hint= ;;
 	*) hint=int:value:$2 ;;
 	esac
 	notify-send -a osd -h string:x-canonical-private-synchronous:osd \

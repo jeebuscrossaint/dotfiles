@@ -185,7 +185,7 @@ set -g dep_table \
     "compositor|path:/usr/lib/hyprpolkitagent/hyprpolkitagent|hyprpolkitagent|hyprpolkitagent||" \
     "compositor|path:/usr/lib/qt6/qml/org/hyprland/style|hyprland-qt-support (hypr* Qt app style)|hyprland-qt-support||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-gtk /usr/libexec/xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk||" \
-    "desktop|cmd:lucent|lucent (notifications + OSD)||lucent|" \
+    "desktop|cmd:mako|mako (notifications + OSD)|mako||" \
     "desktop|cmd:rofi|rofi (launcher)|rofi||" \
     "desktop|cmd:strata|strata (file manager)||strata-bin|" \
     "desktop|cmd:hypridle|hypridle|hypridle||" \

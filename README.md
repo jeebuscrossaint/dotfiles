@@ -1,6 +1,6 @@
 # dotfiles
 
-mango · conky · kitty · fish · micro · rofi · lucent · strata · hyprlock · hypridle · [coat](https://github.com/jeebuscrossaint/coat)
+mango · conky · kitty · fish · micro · rofi · mako · strata · hyprlock · hypridle · [coat](https://github.com/jeebuscrossaint/coat)
 
 arch linux
 

@@ -17,7 +17,7 @@ enabled:
   - satty
   - hyprlock
   - mango
-  - lucent
+  - mako
   - rofi
   - slurp
   - strata
@@ -40,7 +40,7 @@ opacity:
   # Blur only shows through a translucent surface, so at 1.0 an opaque terminal
   # frosts nothing and the effects block appears to do less than it does.
   terminal: 1.0    # was 0.75; opaque for now
-  popups: 1.0     # rofi; lucent sets its own
+  popups: 1.0     # rofi, mako
   applications: 1.0
   desktop: 1.0     # conky, which has only the wallpaper behind it anyway
 

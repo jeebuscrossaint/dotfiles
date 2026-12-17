@@ -1,0 +1,52 @@
+# Added by coat — pulls in the generated colour/font fragment.
+# Everything below is yours: coat rewrites the fragment, never this file.
+include=/home/amarnath/.config/mako/coat-theme
+
+# Colours, font, opacity and the format line come from coat-theme above
+# (`coat apply mako`). Layout and behaviour live here.
+
+max-history=5
+sort=-time
+
+on-button-left=invoke-default-action
+on-button-middle=dismiss
+on-button-right=dismiss-all
+on-touch=dismiss
+
+layer=overlay
+anchor=top-right
+output=
+width=360
+# A ceiling: shorter popups shrink to fit. Room for a summary and 4 body lines.
+height=160
+outer-margin=12
+margin=0,0,10,0
+padding=12
+border-size=1
+border-radius=0
+
+icons=1
+max-icon-size=32
+icon-location=left
+icon-border-radius=0
+icon-path=/usr/share/icons/Adwaita
+
+markup=1
+actions=1
+history=1
+text-alignment=left
+default-timeout=5000
+ignore-timeout=0
+max-visible=5
+
+[urgency=critical]
+default-timeout=0
+
+# `osd` (~/.local/bin/osd): one line plus the level bar from the value hint.
+# Each popup replaces the last through the shared synchronous tag.
+[app-name=osd]
+width=260
+format=%s
+default-timeout=1200
+history=0
+icons=0
