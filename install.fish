@@ -147,7 +147,7 @@ or die "$target is not writable"
 #        because a cuda row offered 5.2 GiB to a box with no card; `logitech`
 #        (asked, USB 046d as the default) keeps openlogi off machines without one.
 #
-# Rows above `chat` are derived from what the tracked configs and ~/.local/bin
+# Rows outside those groups are derived from what the tracked configs and ~/.local/bin
 # scripts actually invoke — grep before adding one, and keep the paths in step
 # with the paths ~/.config/mango/config.conf execs.
 #
@@ -155,7 +155,7 @@ or die "$target is not writable"
 # repo calls them, they are just what this person installs on every machine.
 #
 # `cli` is the terminal tooling reached for by hand rather than by a script: gdu
-# for what ate the disk, glow for a README. It sits down here rather than in
+# for what ate the disk, newsboat for feeds. It sits down here rather than in
 # `terminal` because nothing in this repo invokes it, which is the line the two
 # halves of this table are split on.
 #
@@ -166,11 +166,14 @@ or die "$target is not writable"
 # discount anything installed recently, launched indirectly, or kept on another
 # disk -- typst lives on the Windows partition and reads as unused here.
 #
-# AUR names are the exact ones in use, forks included -- slack's wayland fork,
-# and the -bin builds of the Electron apps.
+# AUR names are the exact ones in use, -bin builds included.
 # No cmd: row for anything this repo ships in ~/.local/bin — the link step puts
 # the script on PATH, so the probe passes on a machine missing the real package
 # (that is what the nvidia-prime row did).
+#
+# No row for a hard dependency of another row or of base: grim and slurp come with
+# xdg-desktop-portal-wlr, mpv with mpv-uosc. networkmanager and openssh keep theirs
+# although wlctl and strata pull them in, so dropping either app cannot cost them.
 #
 # The Nerd Fonts set comes from the nerd-fonts release (see ensure_fonts), not a row.
 # Neither is coat: it builds from git after this check (ensure_coat), and a row
@@ -181,10 +184,7 @@ set -g dep_table \
     "installer|cmd:wget|wget|wget||" \
     "compositor|path:/usr/lib/xdg-desktop-portal-wlr /usr/libexec/xdg-desktop-portal-wlr|xdg-desktop-portal-wlr|xdg-desktop-portal-wlr||" \
     "compositor|cmd:mango|mangowm|mangowm||" \
-    "compositor|cmd:Xwayland|xorg-xwayland|xorg-xwayland||" \
     "compositor|path:/usr/lib/hyprpolkitagent/hyprpolkitagent|hyprpolkitagent|hyprpolkitagent||" \
-    "compositor|path:/usr/lib/qt6/qml/org/hyprland/style|hyprland-qt-support (hypr* Qt app style)|hyprland-qt-support||" \
-    "compositor|path:/usr/lib/xdg-desktop-portal-gtk /usr/libexec/xdg-desktop-portal-gtk|xdg-desktop-portal-gtk|xdg-desktop-portal-gtk||" \
     "desktop|cmd:mako|mako (notifications + OSD)|mako||" \
     "desktop|cmd:rofi|rofi (launcher)|rofi||" \
     "desktop|cmd:strata|strata (file manager)||strata-bin|" \
@@ -203,26 +203,18 @@ set -g dep_table \
     "terminal|cmd:bat|bat|bat||" \
     "terminal|cmd:fastfetch|fastfetch|fastfetch||" \
     "terminal|cmd:rg|ripgrep|ripgrep||" \
-    "clipboard|cmd:wl-copy|wl-clipboard|wl-clipboard||" \
     "clipboard|cmd:wl-clip-persist|wl-clip-persist||wl-clip-persist|" \
     "clipboard|cmd:cliphist|cliphist (clipboard history)|cliphist||" \
-    "clipboard|cmd:grim|grim|grim||" \
-    "clipboard|cmd:slurp|slurp|slurp||" \
     "clipboard|cmd:satty|satty|satty||" \
     "system|cmd:wpctl|wireplumber|wireplumber||" \
-    "system|cmd:notify-send|libnotify|libnotify||" \
     "system|cmd:brightnessctl|brightnessctl|brightnessctl||" \
     "system|cmd:playerctl|playerctl|playerctl||" \
-    "system|cmd:pwvucontrol|pwvucontrol||pwvucontrol|" \
+    "system|cmd:wiremix|wiremix|wiremix||" \
     "system|cmd:jq|jq|jq||" \
-    "system|cmd:curl|curl|curl||" \
-    "system|cmd:pstree|psmisc|psmisc||" \
-    "system|cmd:gawk|gawk|gawk||" \
-    "system|cmd:python3|python|python||" \
     "system|cmd:nmcli|networkmanager|networkmanager||" \
+    "system|cmd:wlctl|wlctl||wlctl-bin|" \
     "system|cmd:sshd|openssh|openssh||" \
     "system|cmd:smartctl|smartmontools|smartmontools||" \
-    "system|cmd:udisksctl|udisks2|udisks2||" \
     "system|cmd:udiskie|udiskie|udiskie||" \
     "system|cmd:paccache|pacman-contrib|pacman-contrib||" \
     "system|path:/usr/lib/oo7-daemon|oo7 (secret service)|oo7||" \
@@ -231,7 +223,6 @@ set -g dep_table \
     "theme|cmd:cargo|rust toolchain|rustup||https://rustup.rs" \
     "theme|path:/usr/share/themes/adw-gtk3-dark|adw-gtk3|adw-gtk-theme||" \
     "theme|cmd:qt6ct|qt6ct|qt6ct||" \
-    "fonts|font:Iosevka Nerd Font Mono|Iosevka Nerd Font|ttf-iosevka-nerd||" \
     "fonts|font:Noto Color Emoji|Noto Color Emoji|noto-fonts-emoji||" \
     "fonts|font:Times New Roman|microsoft core fonts||ttf-ms-fonts|" \
     "fonts|font:Ioskeley Mono|Ioskeley Mono||ttf-ioskeley-mono-unhinted|" \
@@ -239,17 +230,15 @@ set -g dep_table \
     "apps|cmd:aerial-lock|aerial + aerial-lock (lock screen; make install)|||https://github.com/jeebuscrossaint/aerial" \
     "apps|cmd:btop|btop|btop||" \
     "apps|path:/usr/lib/dri/iHD_drv_video.so|intel-media-driver (Intel video decode)|intel-media-driver||" \
-    "apps|cmd:mpv|mpv|mpv||" \
-    "apps|path:/usr/share/mpv/scripts/uosc|mpv-uosc (mpv interface)|mpv-uosc||" \
-    "apps|cmd:zathura|zathura|zathura||" \
+    "apps|path:/usr/share/mpv/scripts/uosc|mpv + uosc|mpv-uosc||" \
     "apps|cmd:chromium|chromium|chromium||" \
     "apps|cmd:prismlauncher|prismlauncher|prismlauncher|||minecraft" \
     "apps|cmd:lf|lf|lf||" \
-    "apps|cmd:overskride|overskride||overskride-bin|" \
+    "apps|cmd:bluetui|bluetui|bluetui||" \
     "apps|cmd:bluetoothctl|bluez-utils|bluez-utils||" \
     "apps|cmd:openlogi|openlogi||openlogi-bin||logitech" \
     "apps|cmd:yt-dlp|yt-dlp|yt-dlp||" \
-    "apps|path:/usr/lib/zathura/libpdf-poppler.so|zathura pdf backend|zathura-pdf-poppler||" \
+    "apps|path:/usr/lib/zathura/libpdf-poppler.so|zathura + pdf backend|zathura-pdf-poppler||" \
     "apps|cmd:helium-browser|helium||helium-browser-bin|" \
     "apps|cmd:nvibrant|nvibrant||nvibrant-bin||nvidia" \
     "apps|cmd:imv|imv|imv||" \
@@ -258,19 +247,15 @@ set -g dep_table \
     "apps|cmd:magick|imagemagick|imagemagick||" \
     "apps|cmd:torbrowser-launcher|tor browser|torbrowser-launcher||" \
     "cli|cmd:gdu|gdu|gdu||" \
-    "cli|cmd:glow|glow|glow||" \
     "cli|cmd:newsboat|newsboat|newsboat||" \
-    "cli|cmd:tree|tree|tree||" \
     "cli|cmd:unzip|unzip|unzip||" \
-    "chat|cmd:slack|slack||slack-desktop|" \
+    "chat|cmd:msga|msga (native Slack client)||msga|" \
     "dev|cmd:claude|claude code||claude-code|" \
     "dev|cmd:claude-desktop|claude desktop||claude-desktop|" \
     "dev|cmd:code|vscode||visual-studio-code-bin|" \
     "dev|cmd:gh|github cli|github-cli||" \
     "dev|cmd:clang|clang|clang||" \
-    "dev|cmd:llvm-config|llvm|llvm||" \
     "dev|cmd:uv|uv|uv||" \
-    "dev|cmd:qemu-system-x86_64|qemu|qemu-system-x86||" \
     "dev|cmd:typst|typst|typst||" \
     "dev|cmd:pandoc|pandoc|pandoc-bin||" \
     "dev|cmd:nvcc|cuda|cuda|||nvidia" \
