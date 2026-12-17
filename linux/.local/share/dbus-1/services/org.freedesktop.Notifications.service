@@ -1,5 +1,0 @@
-# Both mako and lucent ship a service for this name; the user dir is read first.
-[D-BUS Service]
-Name=org.freedesktop.Notifications
-Exec=/usr/bin/mako
-SystemdService=mako.service
