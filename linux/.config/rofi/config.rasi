@@ -18,7 +18,7 @@ configuration {
     sort:                 true;
     sorting-method:       "fzf";
     case-sensitive:       false;
-    cycle:                true;
+    cycle:                false;
     hover-select:         true;
     me-select-entry:      "";
     me-accept-entry:      "MousePrimary";
@@ -36,7 +36,7 @@ window {
     width:            640px;
     background-color: @bg;
     border:           5px;
-    border-color:     @dim;
+    border-color:     @accent;
     padding:          12px;
 }
 

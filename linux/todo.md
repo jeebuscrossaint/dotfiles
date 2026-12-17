@@ -1,5 +1,5 @@
 # todo
-- [ ] The A — every core physics/math course
+- [x] The A — every core physics/math course
 - [ ] Physics GRE
 - [ ] Lab/Research Daily
 - [x] Programs when they open up

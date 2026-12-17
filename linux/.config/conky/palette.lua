@@ -91,9 +91,11 @@ function c.fade(hex, floor, n)
 end
 
 -- The panel both configs draw behind their text: base00 at coat's opacity.desktop,
--- bg_pad px of it around the text, then a bg_border px frame in default_color.
+-- bg_pad px of it around the text, then a bg_border px frame in
+-- c.border: base03, the same slot mango gives an unfocused window.
 c.bg_pad    = 16
 c.bg_border = 5
+c.border    = c.base03
 c.bg_alpha  = c.argb or 255
 
 -- The screen, and the two constants that turn a font size into pixels.

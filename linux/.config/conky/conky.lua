@@ -14,38 +14,6 @@ function conky_pulse(a, b)
     return "${color " .. ((tick % 2 == 0) and a or b) .. "}"
 end
 
--- conky_gw() -> "10.42.88.1", the gateway actually in use.
---
--- ${gw_ip} and ${gw_iface} both answer the literal string "multiple" whenever
--- more than one default route exists, which is the normal state on this laptop:
--- plugging in a cable does not drop wifi, it leaves it associated at a worse
--- metric, so there are two. Conky reports neither rather than the winner. The
--- kernel picks the LOWEST metric, so that is what is read here.
---
--- /proc/net/route is hex and little-endian: 0100A8C0 is 192.168.0.1, low byte
--- first. Destination 00000000 is the default route, and metric is field 7.
-function conky_gw()
-    local f = io.open("/proc/net/route", "r"); if not f then return "" end
-    local best, best_metric
-    for l in f:lines() do
-        local iface, dest, gw, _, _, _, metric = l:match(
-            "^(%S+)%s+(%S+)%s+(%S+)%s+(%S+)%s+(%S+)%s+(%S+)%s+(%S+)")
-        if dest == "00000000" and gw and gw ~= "00000000" then
-            local m = tonumber(metric) or 0
-            if not best_metric or m < best_metric then
-                best_metric, best = m, gw
-            end
-        end
-    end
-    f:close()
-    if not best then return "" end
-    local b = {}
-    for i = 0, 3 do
-        b[#b + 1] = tonumber(best:sub(i * 2 + 1, i * 2 + 2), 16)
-    end
-    return ("%d.%d.%d.%d"):format(b[4], b[3], b[2], b[1])
-end
-
 -- Command readouts, in Lua instead of ${execi ... | jq}: a jq per call was a
 -- ~20ms process start twice every two seconds. Cached on wall-clock seconds,
 -- because update_interval is 0.5 and these only need to be ~2 s fresh.
@@ -98,7 +66,7 @@ function conky_vol()
     end)
 end
 
--- Battery, mains and governor, read straight from sysfs.
+-- Battery and mains, read straight from sysfs.
 --
 -- These were ${execi} shell-outs, and every one of them only opened a file: two
 -- awks over current_now/voltage_now, a cat|sed over ACAD/online, an awk over
@@ -136,13 +104,6 @@ function conky_watts(dir)
     end)
 end
 
-function conky_volts(dir)
-    return cached("volts:" .. dir, 10, function()
-        local v = read_num(dir .. "/voltage_now")
-        return v and string.format("%.2f V", v / 1e6) or ""
-    end)
-end
-
 -- conky_health(dir) -> "94%". charge_* on a battery that reports charge,
 -- energy_* on one that reports energy.
 function conky_health(dir)
@@ -164,7 +125,7 @@ function conky_cycles(dir)
     return cached("cycles:" .. dir, 600, function()
         local n = read_num(dir .. "/cycle_count")
         if not n or n == 0 then return "" end
-        return tostring(math.floor(n)) .. " ${color2}cycles${color}"
+        return tostring(math.floor(n)) .. " ${color2}cycles${color1}"
     end)
 end
 
@@ -174,16 +135,6 @@ function conky_mains(path)
         local n = read_num(path)
         if n == nil then return "" end
         return n == 1 and "AC" or "batt"
-    end)
-end
-
-function conky_governor()
-    return cached("governor", 60, function()
-        local f = io.open("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor", "r")
-        if not f then return "" end
-        local v = f:read("*l") or ""
-        f:close()
-        return v
     end)
 end
 
@@ -211,14 +162,15 @@ function conky_cell(w, key, ...)
         v = conky_parse(spec)
     end
     local shown = (key == "-" and "" or key .. " ") .. v
-    local out = (key == "-" and "" or "${color2}" .. key .. "${color} ") .. v:gsub("%$", "$$")
+    local out = (key == "-" and "" or "${color2}" .. key .. "${color1} ") .. v:gsub("%$", "$$")
     return out .. string.rep(" ", math.max((tonumber(w) or 0) - (utf8.len(shown) or #shown), 2))
 end
 
 -- Installed count from pacman; the update count from checkupdates, which checks a
 -- fresh copy of the sync db instead of whatever the last `pacman -Sy` left. It
--- downloads, so it runs in the background every 3 hours and the panel reads the
--- file it leaves: run inline, it would freeze the draw for seconds.
+-- downloads, so it runs in the background every 15 minutes and the panel reads the
+-- file it leaves: run inline, it would freeze the draw for seconds. Exit 1 is a
+-- failed check (offline, db lock); the old count stays rather than reading 0.
 local upd_file = os.getenv("HOME") .. "/.cache/conky-updates"
 function conky_pkgs(which)
     if which ~= "upd" then
@@ -226,9 +178,9 @@ function conky_pkgs(which)
             return ((slurp("pacman -Qq | wc -l") or ""):gsub("%s", ""))
         end)
     end
-    cached("pkgs:kick", 10800, function()
-        os.execute("sh -c 'checkupdates 2>/dev/null | wc -l > " .. upd_file .. ".tmp && mv "
-            .. upd_file .. ".tmp " .. upd_file .. "' >/dev/null 2>&1 &")
+    cached("pkgs:kick", 900, function()
+        os.execute("sh -c 'u=$(checkupdates 2>/dev/null); case $? in 0|2) printf \"%s\" \"$u\" | grep -c . > "
+            .. upd_file .. ".tmp; mv " .. upd_file .. ".tmp " .. upd_file .. ";; esac' >/dev/null 2>&1 &")
         return ""
     end)
     return cached("pkgs:upd", 60, function()
@@ -248,6 +200,18 @@ function conky_battime(bat)
 end
 
 -- The kernel's own word for it: Charging, Discharging, Full, Not charging.
+-- Wifi signal in dBm, the "level" column of /proc/net/wireless. conky only has
+-- the link quality, which the kernel caps at -40 dBm (shown as 100%).
+function conky_dbm(iface)
+    local f = io.open("/proc/net/wireless", "r"); if not f then return "" end
+    for l in f:lines() do
+        local lvl = l:match("^%s*" .. iface:gsub("%-", "%%-") .. ":%s+%S+%s+%S+%s+(%-?%d+)")
+        if lvl then f:close(); return lvl .. " dBm" end
+    end
+    f:close()
+    return ""
+end
+
 function conky_batstatus(dir)
     return cached("batstatus:" .. dir, 5, function()
         local f = io.open(dir .. "/status", "r"); if not f then return "" end

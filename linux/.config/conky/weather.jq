@@ -34,18 +34,18 @@ def n: tonumber? // 0;
 # tier, and only an extreme reaches the alert -- so one thing stands out rather
 # than everything shouting. conky.conf holds the palette; this decides which
 # values earn it.
-def tcol: if n >= 90 then "${color3}" else "${color}" end;
-def pcol: if n >= 60 then "${color}" else "${color2}" end;
-def uvcol: if n >= 8 then "${color3}" else "${color}" end;
-def aqicol: if n >= 100 then "${color3}" elif n >= 50 then "${color}" else "${color2}" end;
+def tcol: if n >= 90 then "${color3}" else "${color1}" end;
+def pcol: if n >= 60 then "${color1}" else "${color2}" end;
+def uvcol: if n >= 8 then "${color3}" else "${color1}" end;
+def aqicol: if n >= 100 then "${color3}" elif n >= 50 then "${color1}" else "${color2}" end;
 # 2500 J/kg is where forecasters stop calling instability moderate; below 1000
 # there is nothing to build a storm out of. A lifted index under -4 is the number
 # read as strongly unstable, above 0 the air will not lift on its own at all.
-def capecol: if n >= 2500 then "${color3}" elif n >= 1000 then "${color}" else "${color2}" end;
-def licol: if n <= -4 then "${color3}" elif n <= 0 then "${color}" else "${color2}" end;
-def C: "${color}";
-def S: " ${color2}·${color} ";
-def L(name): "${color2}\(name)\(" " * (6 - (name | length)))${color}";
+def capecol: if n >= 2500 then "${color3}" elif n >= 1000 then "${color1}" else "${color2}" end;
+def licol: if n <= -4 then "${color3}" elif n <= 0 then "${color1}" else "${color2}" end;
+def C: "${color1}";
+def S: " ${color2}·${color1} ";
+def L(name): "${color2}\(name)\(" " * (6 - (name | length)))${color1}";
 
 def f2c: ((n - 32) * 5 / 9) | round;
 # Fixed decimals as a string, trailing zeros kept, so a value holds its width
@@ -88,12 +88,12 @@ def moonillum: ((1 - (6.283185307179586 * moonp | cos)) / 2 * 100) | round;
 
 # A grid, not a sentence: each row is cells padded to fixed column widths, so a
 # value sits in the same column on every row and the eye can run down it. Widths
-# count visible characters only; .s carries the ${color} markup, .t the text.
+# count visible characters only; .s carries the ${color1} markup, .t the text.
 # The first column fits the longest moon phase ("waxing crescent").
 def W: [16, 13, 12];
 def cell(k; v; col):
   { t: ((if k == "" then "" else "\(k) " end) + v),
-    s: ((if k == "" then "" else "${color2}\(k)${color} " end) + col + v + "${color}") };
+    s: ((if k == "" then "" else "${color2}\(k)${color1} " end) + col + v + "${color1}") };
 def cell(k; v): cell(k; v; "");
 def r3: (" " * (3 - length)) + .;
 def row(name; $cells):
@@ -112,7 +112,7 @@ def row(name; $cells):
    elif (.loc.city // "") == "" then "\($w.latitude), \($w.longitude)"
    else "\(.loc.city), \(.loc.region_code // "")" end) as $place
 | (($h.time | map(.[0:13]) | index($c.time[0:13])) // 0) as $i0
-| "${color1}\($place)\(C)\(S)${color2}as of${color} \($c.time|hm)",
+| "${color1}\($place)\(C)\(S)${color2}as of${color1} \($c.time|hm)",
   "",
   # Only while something is active; capped at two because the panel height
   # is pinned to the worst case. NWS often repeats one event across several
@@ -154,17 +154,22 @@ def row(name; $cells):
   row("soil"; [cell("0cm"; "\($c.soil_temperature_0cm|round)°F"), cell("6cm"; "\($c.soil_temperature_6cm|round)°F"),
                cell("wet"; "\($c.soil_moisture_0_to_1cm|d2)"), cell("et0"; "\($c.et0_fao_evapotranspiration|d2)\"")]),
   "",
-  # Every hour to midnight, capped at 20 rows (the 4am worst case). Hour,
-  # temperature and rain chance share the first grid column as one tight table,
-  # each right-aligned and coloured on its own; the condition lands on column 2.
-  ([range(0; 20) | ($i0 + .) as $i | select($h.time[$i] != null) | $i] | to_entries[]
-   | .value as $i
-   | ($h.time[$i] | h12 | r3) as $hr
-   | ($h.temperature_2m[$i]) as $t
-   | ($h.precipitation_probability[$i]) as $p
-   | (($t // "–") | if type == "number" then round else . end | tostring | r3) as $ts
-   | (($p // "–") | tostring | r3) as $ps
-   | row(if .key == 0 then "hour" else "" end;
-         [{ t: "\($hr) \($ts)° \($ps)%",
-            s: "\($hr) \($t|tcol)\($ts)°\(C) \($p|pcol)\($ps)%\(C)" },
-          cell(""; $h.weather_code[$i]|desc)]))
+  # Every hour to midnight (24 at most: forecast_days=1, from 12A) as two
+  # lists side by side, earlier hours on the left. The left list is padded to
+  # its own longest condition, so the right one starts on one column.
+  ([range(0; 24) | ($i0 + .) as $i | select($h.time[$i] != null) | $i]
+   | [ .[] as $i
+       | ($h.time[$i] | h12 | r3) as $hr
+       | ($h.temperature_2m[$i]) as $t
+       | ($h.precipitation_probability[$i]) as $p
+       | (($t // "–") | if type == "number" then round else . end | tostring | r3) as $ts
+       | (($p // "–") | tostring | r3) as $ps
+       | ($h.weather_code[$i] | desc) as $sky
+       | { t: "\($hr) \($ts)° \($ps)% \($sky)",
+           s: "\($hr) \($t|tcol)\($ts)°\(C) \($p|pcol)\($ps)%\(C) \($sky)" } ]
+   | ((length + 1) / 2 | floor) as $n
+   | .[:$n] as $l | .[$n:] as $r
+   | ($l | map(.t | length) | max) as $w
+   | range(0; $n) as $k
+   | L(if $k == 0 then "hour" else "" end) + $l[$k].s
+     + (if $r[$k] == null then "" else " " * ($w - ($l[$k].t | length) + 3) + $r[$k].s end))

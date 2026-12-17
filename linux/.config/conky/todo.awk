@@ -1,4 +1,4 @@
-# Renders ~/todo.md under the weather in conky-left.conf. ${execpi}, so the output is parsed:
+# Renders ~/todo.md under the system readout in conky.conf. ${execpi}, so the output is parsed:
 # a literal $ in the file has to go out as $$.
 #
 # Long items WRAP with a hanging indent instead of being cut -- conky clips past
@@ -15,12 +15,12 @@ function emit(pre, text, hang, colour,    room, cut) {
         cut = room
         while (cut > 1 && substr(text, cut, 1) != " ") cut--
         if (cut <= 1) cut = room
-        print pre colour substr(text, 1, cut - (substr(text, cut, 1) == " ")) "${color}"
+        print pre colour substr(text, 1, cut - (substr(text, cut, 1) == " ")) "${color1}"
         text = substr(text, cut + 1)
         sub(/^ +/, "", text)
         pre = hang
     }
-    print pre colour text "${color}"
+    print pre colour text "${color1}"
 }
 
 {
@@ -33,7 +33,7 @@ function emit(pre, text, hang, colour,    room, cut) {
 # A heading becomes the dim label on the line after it, like the other panels.
 /^#+ / {
     sub(/^#+ +/, "", s)
-    label = length(s) < 6 ? "${color2}" s substr(pad, 1, 6 - length(s)) "${color}" : "${color2}" s "${color}\n" pad
+    label = length(s) < 6 ? "${color2}" s substr(pad, 1, 6 - length(s)) "${color1}" : "${color2}" s "${color1}\n" pad
     next
 }
 
