@@ -1,0 +1,18 @@
+filename = 'Waila-1.6.0-B3_1.8.8.jar'
+name = 'Waila'
+side = ''
+x-prismlauncher-dependencies = []
+x-prismlauncher-loaders = []
+x-prismlauncher-mc-versions = [ '1.8.8', '1.8.9' ]
+x-prismlauncher-release-type = 'release'
+x-prismlauncher-version-number = 'Waila-1.6.0-B3_1.8.8.jar'
+
+[download]
+hash = '13a319f2a14291a1f496fbdfef7de20dc694cf3b'
+hash-format = 'sha1'
+mode = 'metadata:curseforge'
+url = ''
+
+[update.curseforge]
+file-id = 2270821
+project-id = 73488

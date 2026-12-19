@@ -1,0 +1,62 @@
+{
+  "keystrokesElement": {
+    "mouseKeystrokes": true,
+    "jumpKeystrokes": true,
+    "arrows": true,
+    "bgUnpressed": {
+      "hsba": [
+        0,
+        0,
+        0,
+        201
+      ],
+      "dataBit": -1
+    },
+    "textUnpressed": {
+      "hsba": [
+        0,
+        0,
+        100,
+        255
+      ],
+      "dataBit": -1
+    },
+    "bgPressed": {
+      "hsba": [
+        0,
+        0,
+        100,
+        201
+      ],
+      "dataBit": -1
+    },
+    "textPressed": {
+      "hsba": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "dataBit": -1
+    },
+    "fadingTime": 100,
+    "shadow": false,
+    "rounded": true,
+    "cornerRadius": 2,
+    "enabled": true,
+    "locked": false,
+    "ignoreCaching": true,
+    "position": {
+      "anchor": "0",
+      "x": 0.0,
+      "y": 0.0
+    },
+    "scale": 0.96308595,
+    "positionAlignment": 0,
+    "showInChat": true,
+    "showInDebug": false,
+    "showInGuis": true
+  },
+  "enabled": false,
+  "canToggle": true
+}

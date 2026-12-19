@@ -1,0 +1,85 @@
+{
+  "currentProfile": "Default Profile",
+  "autoUpdate": true,
+  "updateChannel": 0,
+  "favoriteMods": [],
+  "favoriteColors": [
+    {
+      "hsba": [
+        0,
+        0,
+        100,
+        255
+      ],
+      "dataBit": -1
+    },
+    {
+      "hsba": [
+        0,
+        0,
+        100,
+        255
+      ],
+      "dataBit": -1
+    }
+  ],
+  "recentColors": [
+    {
+      "hsba": [
+        0,
+        0,
+        100,
+        26
+      ],
+      "dataBit": -1
+    },
+    {
+      "hsba": [
+        120,
+        100,
+        100,
+        64
+      ],
+      "dataBit": -1
+    },
+    {
+      "hsba": [
+        0,
+        100,
+        100,
+        64
+      ],
+      "dataBit": -1
+    },
+    {
+      "hsba": [
+        120,
+        100,
+        100,
+        64
+      ],
+      "dataBit": -1
+    },
+    {
+      "hsba": [
+        0,
+        0,
+        100,
+        84
+      ],
+      "dataBit": -1
+    },
+    {
+      "hsba": [
+        0,
+        0,
+        100,
+        26
+      ],
+      "dataBit": -1
+    }
+  ],
+  "australia": false,
+  "enabled": true,
+  "canToggle": true
+}

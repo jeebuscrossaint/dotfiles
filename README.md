@@ -16,7 +16,9 @@ into `~`, applies coat. tty1 logs in and starts mango. Rerun `~/dotfiles/install
 
 ## minecraft
 
-1.8.9 PvP in PrismLauncher, mods in `minecraft/mods.txt`. The installer asks.
+1.8.9 PvP in PrismLauncher: mods in `minecraft/mods.txt`, settings (OneConfig profile, options) in
+`minecraft/instance`. Both installers ask; `.\install.ps1 -Minecraft` skips the question. On Windows
+the instance opens as a borderless full-screen window (never press F11) on the dGPU.
 
 ## windows
 

@@ -1,0 +1,54 @@
+{
+  "disableHandLighting": false,
+  "customHandFOV": false,
+  "handFOV": 117,
+  "serverPreview": false,
+  "lastServerJoined": false,
+  "lastServerIP": "hypixel.net",
+  "blackbar": true,
+  "blackbarSlotNumbers": true,
+  "blackbarSpeed": 1,
+  "blackbarColor": {
+    "hsba": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "dataBit": -1
+  },
+  "blackbarItemColor": {
+    "hsba": [
+      0,
+      0,
+      100,
+      168
+    ],
+    "dataBit": -1
+  },
+  "addSnow": false,
+  "ignored": false,
+  "particles": 98,
+  "snowColor": {
+    "hsba": [
+      0,
+      0,
+      100,
+      255
+    ],
+    "dataBit": -1
+  },
+  "connectSnow": true,
+  "lineWidth": 1.0,
+  "lineColor": {
+    "hsba": [
+      0,
+      0,
+      100,
+      255
+    ],
+    "dataBit": -1
+  },
+  "enabled": true,
+  "canToggle": true
+}

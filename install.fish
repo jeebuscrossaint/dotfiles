@@ -1286,7 +1286,7 @@ echo
 # --- minecraft ----------------------------------------------------------------
 
 # Opt-in: ~40M of jars off the network, which nobody wants as a side effect of
-# linking their dotfiles. Mods only — make the instance in Prism yourself.
+# linking their dotfiles. Mods, a bare instance, and the config snapshot.
 if test "$want_minecraft" = 1
     set -l mods $target/.local/share/PrismLauncher/instances/1.8.9/minecraft/mods
 
@@ -1357,6 +1357,13 @@ if test "$want_minecraft" = 1
             command -q java; or note "no java found — 1.8.9 needs Java 8 (jre8-openjdk)"
         end
     end
+
+    # HUD layout, keybinds and mod settings (minecraft/instance). Never
+    # overwrites: a file already there is the instance's own newer state.
+    # OneConfig/config is not tracked -- questhud.json there holds an API key.
+    mkdir -p (path dirname $mods)
+    and cp -r --update=none $repo/minecraft/instance/. (path dirname $mods)/
+    and dim "minecraft config placed (existing files kept)"
 end
 
 # --- theme --------------------------------------------------------------------

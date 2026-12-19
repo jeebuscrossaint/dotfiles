@@ -1,0 +1,65 @@
+{
+  "mode": true,
+  "newCrosshairs": [],
+  "penColor": {
+    "hsba": [
+      0,
+      0,
+      100,
+      255
+    ],
+    "dataBit": -1
+  },
+  "mirror": 0,
+  "canvaSize": 15,
+  "newCurrentCrosshair": {
+    "img": "iVBORw0KGgoAAAANSUhEUgAAAA8AAAAPCAYAAAA71pVKAAAAGklEQVR42mNgGAUo4D8QDBHN//GA4ernEQAAmgkzzT0+vN8AAAAASUVORK5CYII\u003d",
+    "scale": 100,
+    "rotation": 0,
+    "offsetX": 0,
+    "offsetY": 0,
+    "centered": false
+  },
+  "renderConfig": {
+    "dynamicColor": true,
+    "invertColor": false,
+    "dynamicOpacity": 100,
+    "hostile": true,
+    "hostileColor": {
+      "hsba": [
+        0,
+        100,
+        100,
+        255
+      ],
+      "dataBit": -1
+    },
+    "passive": true,
+    "passiveColor": {
+      "hsba": [
+        120,
+        100,
+        100,
+        255
+      ],
+      "dataBit": -1
+    },
+    "player": true,
+    "playerColor": {
+      "hsba": [
+        0,
+        100,
+        100,
+        255
+      ],
+      "dataBit": -1
+    },
+    "showInDebug": true,
+    "showInGuis": true,
+    "showInThirdPerson": true,
+    "showInSpectator": true,
+    "didPatcherMigration": true
+  },
+  "enabled": true,
+  "canToggle": true
+}

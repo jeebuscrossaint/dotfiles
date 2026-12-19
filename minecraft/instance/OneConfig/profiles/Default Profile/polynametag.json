@@ -1,0 +1,26 @@
+{
+  "heightOffset": 0.0,
+  "scale": 1.0,
+  "rounded": true,
+  "cornerRadius": 0.0,
+  "paddingX": 0.0,
+  "paddingY": 0.0,
+  "textType": 0,
+  "info1": 0,
+  "showOwnNametag": true,
+  "showInInventory": true,
+  "background": true,
+  "backgroundColor": {
+    "hsba": [
+      0,
+      0,
+      100,
+      26
+    ],
+    "dataBit": -1
+  },
+  "essentialOffset": true,
+  "hasMigratedPatcher": true,
+  "enabled": true,
+  "canToggle": true
+}

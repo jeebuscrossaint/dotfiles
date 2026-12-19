@@ -1,0 +1,21 @@
+filename = 'REDACTION-1.8.9-forge-1.3.9.jar'
+name = 'Redaction'
+side = 'client'
+x-prismlauncher-loaders = [ 'forge' ]
+x-prismlauncher-mc-versions = [ '1.8.9' ]
+x-prismlauncher-release-type = 'release'
+x-prismlauncher-version-number = 'v1.3.9'
+
+[download]
+hash = '5098b657f726d6aa4a9182f7d86597cd30fd362ce077a4bcdc5ded6b664256b416db8e351806747646d0a24597c6263401bb4b60937f381679d4e6f12505bad8'
+hash-format = 'sha512'
+mode = 'url'
+url = 'https://cdn.modrinth.com/data/Gapz72zt/versions/6Do286zp/REDACTION-1.8.9-forge-1.3.9.jar'
+
+[update.modrinth]
+mod-id = 'Gapz72zt'
+version = '6Do286zp'
+
+[[x-prismlauncher-dependencies]]
+addonId = 'AibBIVmj'
+type = 'EMBEDDED'

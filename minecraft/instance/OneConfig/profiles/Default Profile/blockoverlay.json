@@ -1,0 +1,27 @@
+{
+  "outline": true,
+  "outlineColor": {
+    "hsba": [
+      120,
+      100,
+      100,
+      64
+    ],
+    "dataBit": -1
+  },
+  "outlineWidth": 8.998047,
+  "fill": true,
+  "fillColor": {
+    "hsba": [
+      0,
+      0,
+      100,
+      84
+    ],
+    "dataBit": -1
+  },
+  "alwaysShow": false,
+  "throughBlocks": false,
+  "enabled": true,
+  "canToggle": true
+}

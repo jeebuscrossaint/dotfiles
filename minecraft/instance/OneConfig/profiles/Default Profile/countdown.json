@@ -1,0 +1,23 @@
+{
+  "timerText": "%VALUE%",
+  "startColor": {
+    "hsba": [
+      120,
+      100,
+      100,
+      255
+    ],
+    "dataBit": -1
+  },
+  "endColor": {
+    "hsba": [
+      0,
+      100,
+      100,
+      255
+    ],
+    "dataBit": -1
+  },
+  "enabled": true,
+  "canToggle": true
+}

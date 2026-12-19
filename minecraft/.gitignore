@@ -4,3 +4,6 @@
 *.jar.disabled
 *.zip
 *.log
+# OneConfig/config/questhud.json carries a Hypixel API key, and this repo is
+# public. Only the profile (instance/OneConfig/profiles) is tracked.
+instance/OneConfig/config/

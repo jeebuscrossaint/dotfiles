@@ -1,0 +1,8 @@
+{
+  "nickAlert": true,
+  "partyGuess": true,
+  "partyGuessGuild": true,
+  "unlimitedScan": false,
+  "enabled": true,
+  "canToggle": true
+}

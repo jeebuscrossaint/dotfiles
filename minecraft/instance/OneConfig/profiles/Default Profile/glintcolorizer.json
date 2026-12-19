@@ -1,0 +1,198 @@
+{
+  "globalColor": {
+    "hsba": [
+      267,
+      68,
+      80,
+      255
+    ],
+    "dataBit": -1
+  },
+  "heldItem": {
+    "individualStrokes": false,
+    "glintColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeOneColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeTwoColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "speed": 1.0,
+    "strokeRotOne": -50.0,
+    "strokeRotTwo": 10.0,
+    "scale": 1.0
+  },
+  "guiItem": {
+    "individualStrokes": false,
+    "glintColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeOneColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeTwoColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "speed": 1.0,
+    "strokeRotOne": -50.0,
+    "strokeRotTwo": 10.0,
+    "scale": 1.0
+  },
+  "droppedItem": {
+    "individualStrokes": false,
+    "glintColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeOneColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeTwoColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "speed": 1.0,
+    "strokeRotOne": -50.0,
+    "strokeRotTwo": 10.0,
+    "scale": 1.0
+  },
+  "framedItem": {
+    "individualStrokes": false,
+    "glintColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeOneColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeTwoColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "speed": 1.0,
+    "strokeRotOne": -50.0,
+    "strokeRotTwo": 10.0,
+    "scale": 1.0
+  },
+  "armorGlintToggle": false,
+  "armorColor": {
+    "hsba": [
+      267,
+      68,
+      80,
+      255
+    ],
+    "dataBit": -1
+  },
+  "potionGlint": false,
+  "potionGlintSize": false,
+  "potionGlintForeground": false,
+  "potionGlintBackground": false,
+  "shinyPots": {
+    "individualStrokes": false,
+    "glintColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeOneColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "strokeTwoColor": {
+      "hsba": [
+        267,
+        68,
+        80,
+        255
+      ],
+      "dataBit": -1
+    },
+    "speed": 1.0,
+    "strokeRotOne": -50.0,
+    "strokeRotTwo": 10.0,
+    "scale": 1.0
+  },
+  "potionBasedColor": false,
+  "enabled": false,
+  "canToggle": true
+}

@@ -1,0 +1,14 @@
+{
+  "color": {
+    "hsba": [
+      0,
+      100,
+      100,
+      255
+    ],
+    "dataBit": -1
+  },
+  "fade": true,
+  "enabled": true,
+  "canToggle": true
+}
