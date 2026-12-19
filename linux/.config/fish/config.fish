@@ -16,24 +16,26 @@ set -x LC_ALL en_US.UTF-8
 
 set -x XDG_DATA_DIRS /usr/local/share:/usr/share:/var/lib/flatpak/exports/share:$HOME/.local/share/flatpak/exports/share
 
-fish_add_path ~/.local/bin ~/.cargo/bin
+# fish_add_path is a ~0.5 ms function; this is the same check in builtins.
+for p in ~/.local/bin ~/.cargo/bin
+    contains -- $p $PATH; or set -gxp PATH $p
+end
 
 if status is-interactive
 
-    # Coat theme — only re-apply when the theme file has changed. `fish_config theme
-    # choose` is ~1.5ms of work, so it stays behind the stamp file.
-    if test ~/.config/fish/themes/coat.theme -nt ~/.config/fish/themes/.coat.applied
-        fish_config theme choose coat
-        touch ~/.config/fish/themes/.coat.applied
-    end
+    # Coat theme. Since fish 4.3 theme colours are globals, so they must be set in
+    # every shell (fish re-applies its default theme on each start). Sourcing the
+    # file directly is what `fish_config theme choose coat` does, minus ~1.5 ms.
+    string replace -rf '^(fish_\S+)' 'set -g $1' <~/.config/fish/themes/coat.theme | source
 
-    alias jit="git"
-    alias cl="clear"
-    alias 11="ping 1.1.1.1"
-    alias xcopy="wl-copy"
-    alias ls="lsd"
-    alias vi="micro"
-    alias doas="sudo"
+    # Plain functions: `alias` builds these same functions but costs ~0.4 ms.
+    function jit --wraps git; git $argv; end
+    function cl --wraps clear; clear $argv; end
+    function 11 --wraps ping; ping 1.1.1.1 $argv; end
+    function xcopy --wraps wl-copy; wl-copy $argv; end
+    function ls --wraps lsd; lsd $argv; end
+    function vi --wraps micro; micro $argv; end
+    function doas --wraps sudo; sudo $argv; end
     # bash's `!!`: expands to the previous command as you type it, so `sudo !!`
     # works and shows what it will run before Enter.
     function __last_history_item

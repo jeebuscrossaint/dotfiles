@@ -238,7 +238,7 @@ set -g dep_table \
     "apps|cmd:bluetoothctl|bluez-utils|bluez-utils||" \
     "apps|cmd:openlogi|openlogi||openlogi-bin||logitech" \
     "apps|cmd:yt-dlp|yt-dlp|yt-dlp||" \
-    "apps|path:/usr/lib/zathura/libpdf-poppler.so|zathura + pdf backend|zathura-pdf-poppler||" \
+    "apps|path:/usr/lib/zathura/libpdf-mupdf.so|zathura + pdf backend|zathura-pdf-mupdf||" \
     "apps|cmd:helium-browser|helium||helium-browser-bin|" \
     "apps|cmd:nvibrant|nvibrant||nvibrant-bin||nvidia" \
     "apps|cmd:imv|imv|imv||" \

@@ -46,13 +46,13 @@ opacity:
 
 font:
   emoji: "Noto Color Emoji"
-  monospace: "MartianMono Nerd Font Mono"
+  monospace: "GoMono Nerd Font Mono"
   sansserif: "MartianMono Nerd Font Mono"
   serif: "MartianMono Nerd Font Mono"
   sizes:
-    terminal: 11
-    desktop: 11
-    popups: 11
+    terminal: 13
+    desktop: 13
+    popups: 13
 
 # Per-app overrides of the blocks above. Only the keys listed are replaced;
 # everything else falls through, so an override is a patch, not a second config.
@@ -61,8 +61,8 @@ overrides:
   conky:
     font:
       sizes:
-        desktop: 11   # system readout, top-right
-        terminal: 11  # weather + todo, top-left
+        desktop: 13   # system readout, top-right
+        terminal: 13  # weather + todo, top-left
   # Text stays opaque in Discord (only the root tint takes alpha), so it can go
   # thinner than other apps without losing readability.
   vesktop:

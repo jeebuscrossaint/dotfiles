@@ -5,7 +5,7 @@ include=/home/amarnath/.config/mako/coat-theme
 # Colours, font, opacity and the format line come from coat-theme above
 # (`coat apply mako`). Layout and behaviour live here.
 
-max-history=5
+max-history=100
 sort=-time
 
 on-button-left=invoke-default-action

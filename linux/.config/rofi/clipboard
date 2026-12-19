@@ -3,12 +3,15 @@
 # large on the right (rofi's icon-current-entry). A script because mango caps a
 # config value at 255 bytes; it lives next to config.rasi because it is part of it.
 #
-# Images are decoded once into $XDG_RUNTIME_DIR/cliphist and attached as the
-# row's icon. The id column stays in each line for `cliphist decode` but is not
-# displayed.
+# Images are decoded once into ~/.cache/cliphist and attached as the row's
+# icon. On disk, not $XDG_RUNTIME_DIR: re-decoding ~180 images after every boot
+# made the first Super+V take over a second. Decodes older than 30 days go, so
+# images that left the history do not pile up. The id column stays in each line
+# for `cliphist decode` but is not displayed.
 pkill -x rofi && exit
-d=$XDG_RUNTIME_DIR/cliphist
+d=${XDG_CACHE_HOME:-$HOME/.cache}/cliphist
 mkdir -p "$d"
+find "$d" -type f -mtime +30 -delete
 
 sel=$(cliphist list | while IFS= read -r l; do
 	case $l in

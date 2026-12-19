@@ -1,0 +1,53 @@
+#!/bin/bash
+# Notification history picker for Super+N, newest first: summary and app on the
+# first line, body on the second, the sender's icon on the left. Enter opens the
+# whole notification wrapped in rofi's message box, with copy / back.
+#
+# Rows are split on \x1e instead of newlines so each can hold two lines.
+pkill -x rofi && exit
+h=$(makoctl history -j) || exit
+
+# Chromium-based senders pass an icon file in a temp dir that is gone by now:
+# fall back to the Icon= of the sender's desktop entry.
+icon() {
+	local f
+	[ -n "$1" ] && { [ "${1#/}" = "$1" ] || [ -e "$1" ]; } && { printf '%s' "$1"; return; }
+	for f in {~/.local/share,/usr/share}/applications/"$2".desktop; do
+		[ -e "$f" ] && { sed -n 's/^Icon=//p' "$f" | head -n1 | tr -d '\n'; return; }
+	done
+	printf '%s' "$2"
+}
+
+rows=$(printf '%s' "$h" | jq -j '.[] |
+	def flat: (. // "") | gsub("<[^>]*>"; "") | gsub("\\s+"; " ") | @html;
+	"<b>\(.summary | flat)</b>  <span alpha=\"55%\">\(.app_name | flat)</span>\n\(.body | flat)",
+	"\u001f\(.app_icon // "")\u001f\(.desktop_entry // .app_name)\u001e"
+' | while IFS=$'\x1f' read -r -d $'\x1e' row ic de; do
+	printf '%s\0icon\x1f%s\x1e' "$row" "$(icon "$ic" "$de")"
+done)
+
+sel=0
+while :; do
+	i=$(printf '%s' "$rows" | rofi -dmenu -i -markup-rows -show-icons -sep '\x1e' -eh 2 \
+		-format i -selected-row "$sel" -no-custom -p notifications -theme-str '
+window       { width: 1100px; }
+listview     { lines: 10; }
+element-icon { size: 32px; }
+') || exit
+	sel=$i
+
+	msg=$(printf '%s' "$h" | jq -r --argjson i "$i" '.[$i] |
+		def esc: (. // "") | gsub("<[^>]*>"; "") | @html;
+		"<b>\(.summary | esc)</b>  <span alpha=\"55%\">\(.app_name | esc)</span>\n\n\(.body | esc)"')
+	a=$(printf 'copy\nback\n' | rofi -dmenu -markup -mesg "$msg" -no-custom -p notification -theme-str '
+window   { width: 1100px; }
+mainbox  { children: [ inputbar, message, listview ]; }
+listview { lines: 2; }
+') || exit
+	case $a in
+	copy)
+		printf '%s' "$h" | jq -j --argjson i "$i" '.[$i] | if (.body // "") == "" then .summary else .body end' | wl-copy
+		exit
+		;;
+	esac
+done

@@ -22,7 +22,7 @@ BL_ACCEL_MAX=8
 KBD_LED=asus::kbd_backlight
 
 NIGHT_FILE=${XDG_STATE_HOME:-$HOME/.local/state}/nightlight-temp
-NIGHT_TEMP=$(cat "$NIGHT_FILE" 2>/dev/null)
+read -r NIGHT_TEMP 2>/dev/null <"$NIGHT_FILE"
 case $NIGHT_TEMP in '' | *[!0-9]*) NIGHT_TEMP=3500 ;; esac
 NIGHT_STEP=250 NIGHT_MIN=1500 NIGHT_MAX=6000 NIGHT_DAY_TEMP=6500
 NIGHT_ON=19:00 NIGHT_OFF=07:00

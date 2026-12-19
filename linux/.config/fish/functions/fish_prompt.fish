@@ -1,5 +1,5 @@
-# ~/dotfiles main* $
-# Host only over ssh. `*` is any uncommitted change; the $ goes red on failure.
+# ~/dotfiles main* ›
+# Host only over ssh. `*` is any uncommitted change; the › goes red on failure.
 function fish_prompt
     set -l last_status $status
 
@@ -18,6 +18,6 @@ function fish_prompt
     end
 
     test $last_status -ne 0; and set_color red
-    fish_is_root_user; and printf '# '; or printf '$ '
+    fish_is_root_user; and printf '# '; or printf '› '
     set_color normal
 end

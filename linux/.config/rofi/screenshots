@@ -1,0 +1,32 @@
+#!/bin/bash
+# Screenshot browser for Super+Alt+S, newest first: capture time on the left,
+# the selected shot large on the right (same layout as the clipboard picker).
+# Enter copies the image, Alt+Enter opens it in satty.
+pkill -x rofi && exit
+d=~/Pictures/Screenshots
+# find prints the capture time itself: a `date -r` per file was ~0.7 s at 1000+.
+f=() t=()
+while IFS=$'\t' read -r _ ts p; do
+	f+=("$p") t+=("${ts%.*}")
+done < <(find "$d" -maxdepth 1 -type f \( -name '*.png' -o -name '*.jpg' \) -printf '%T@\t%TY-%Tm-%Td  %TH:%TM:%TS\t%p\n' | sort -rn)
+[ ${#f[@]} -gt 0 ] || exit
+
+i=$(for n in "${!f[@]}"; do
+	printf '%s\0icon\x1f%s\n' "${t[$n]}" "${f[$n]}"
+done | rofi -dmenu -i -show-icons -no-custom -format i -p screenshots -kb-custom-1 Alt+Return -theme-str '
+window          { width: 1100px; }
+mainbox         { orientation: horizontal; spacing: 12px; children: [ left, icon-current-entry ]; }
+left            { orientation: vertical; expand: false; width: 300px; spacing: 8px;
+                  children: [ inputbar, listview ]; }
+inputbar        { children: [ prompt, entry, num-filtered-rows, textbox-num-sep, num-rows ]; }
+textbox-num-sep { str: "/"; text-color: @dim; expand: false; }
+num-filtered-rows, num-rows { text-color: @dim; expand: false; }
+listview        { lines: 20; spacing: 0; }
+element         { padding: 2px 8px; }
+element-icon    { enabled: false; }
+icon-current-entry { expand: true; size: 700px; padding: 16px; border: 1px; border-color: @dim; }
+')
+case $? in
+0) wl-copy < "${f[$i]}" ;;
+10) satty --filename "${f[$i]}" --output-filename "$d/%Y%m%d_%H%M%S.png" --copy-command wl-copy --early-exit ;;
+esac

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Power menu for the power button and Super+Escape. logind is kept off the key
+# by the handle-power-key inhibitor mango starts (see config.conf autostart).
+pkill -x rofi && exit
+a=$(printf 'lock\nsuspend\nlog out\nreboot\npower off\n' | rofi -dmenu -i -no-custom -p power \
+	-theme-str 'window { width: 300px; } listview { lines: 5; }') || exit
+case $a in
+lock) loginctl lock-session ;;
+suspend) systemctl suspend ;;
+'log out') mmsg dispatch quit ;;
+reboot) systemctl reboot ;;
+'power off') systemctl poweroff ;;
+esac
