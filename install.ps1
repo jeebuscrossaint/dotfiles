@@ -32,3 +32,6 @@ if (Get-Command coat -ErrorAction SilentlyContinue) { coat apply rainmeter | Out
 if (-not (Get-Process Rainmeter -ErrorAction SilentlyContinue)) { Start-Process $rmExe; Start-Sleep 3 }
 & $rmExe !LoadLayout conky
 Write-Host "[OK] Rainmeter layout: conky" -ForegroundColor Green
+# Start at login. Points at scoop's `current` junction, so updates keep working.
+Set-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name Rainmeter -Value "`"$rmExe`""
+Write-Host "[OK] Rainmeter starts at login" -ForegroundColor Green
