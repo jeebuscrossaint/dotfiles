@@ -11,6 +11,14 @@ base05=D0D0D0
 base08=F28B82
 @Include=%USERPROFILE%\.config\rainmeter\coat.inc
 
+; palette.lua's panel: base00 at coat's Alpha, BgPad px of it around the text,
+; then a BgBorder px frame in base03. Pad is where text starts. Fill is set by
+; the skin's script (base00 + Alpha as hex); this is only the first frame's.
+BgPad=16
+BgBorder=5
+Pad=21
+Fill=#base00#FF
+
 ; Readout lines are dim label + full-weight value, like conky.conf. The Lua
 ; scripts wrap spans in invisible marker characters, and these patterns colour
 ; what is between them -- per span, not per substring, so the same "92" can be
