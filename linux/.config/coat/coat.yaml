@@ -11,14 +11,13 @@ enabled:
   - qt
   - mpv
   - vscode
-  - fastfetch
   - lsd
   - imv
   - satty
   - hyprlock
   - mango
   - mako
-  - rofi
+  - tofi
   - slurp
   - strata
   - vesktop
@@ -40,7 +39,7 @@ opacity:
   # Blur only shows through a translucent surface, so at 1.0 an opaque terminal
   # frosts nothing and the effects block appears to do less than it does.
   terminal: 1.0    # was 0.75; opaque for now
-  popups: 1.0     # rofi, mako
+  popups: 1.0     # tofi, mako
   applications: 1.0
   desktop: 1.0     # conky, which has only the wallpaper behind it anyway
 
